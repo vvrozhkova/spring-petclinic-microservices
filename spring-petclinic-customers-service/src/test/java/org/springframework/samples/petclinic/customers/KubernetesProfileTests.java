@@ -10,7 +10,7 @@ import org.springframework.test.context.ActiveProfiles;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@ActiveProfiles("kubernetes")
+@ActiveProfiles({"kubernetes", "test"})
 @SpringBootTest(properties = {
     "spring.boot.admin.client.url=http://admin-server:9090",
     "spring.boot.admin.client.auto-registration=false"

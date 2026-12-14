@@ -1,3 +1,16 @@
+---
+spring:
+  config:
+    activate:
+      on-profile: "!kubernetes"
+    import: optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888/}
+---
+spring:
+  config:
+    activate:
+      on-profile: docker
+    import: configserver:http://config-server:8888
+---
 spring:
   application:
     name: visits-service
@@ -5,20 +18,15 @@ spring:
     admin:
       client:
         enabled: false
----
-spring:
-  config:
-    activate:
-      on-profile: "!kubernetes"
-    import: optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888/}
-
-
----
-spring:
-  config:
-    activate:
-      on-profile: docker
-    import: configserver:http://config-server:8888
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:petclinic}
+    username: ${POSTGRES_USER:petclinic}
+    password: ${POSTGRES_PASSWORD:petclinic}
+  sql:
+    init:
+      schema-locations: classpath*:db/postgresql/schema.sql
+      data-locations: classpath*:db/postgresql/data.sql
+      mode: always
 ---
 spring:
   config:
@@ -36,3 +44,17 @@ spring:
 eureka:
   client:
     enabled: false
+---
+spring:
+  config:
+    activate:
+      on-profile: mysql
+  datasource:
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${MYSQL_DB:petclinic}?${MYSQL_JDBC_PARAMETERS:allowPublicKeyRetrieval=true&useSSL=false}
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PASSWORD:petclinic}
+  sql:
+    init:
+      schema-locations: classpath*:db/mysql/schema.sql
+      data-locations: classpath*:db/mysql/data.sql
+      mode: always
