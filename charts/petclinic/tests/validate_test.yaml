@@ -34,6 +34,12 @@ tests:
       grafana.enabled: true
     asserts:
       - failedTemplate: { errorPattern: "grafana.enabled requires prometheus.enabled" }
+  - it: refuses MySQL and PostgreSQL at the same time
+    template: templates/validate.yaml
+    set:
+      mysql: { enabled: true, password: p, rootPassword: r }
+    asserts:
+      - failedTemplate: { errorPattern: "mysql.enabled and postgresql.enabled are exclusive" }
   - it: accepts Grafana with Prometheus
     template: templates/validate.yaml
     set:
@@ -61,6 +67,13 @@ tests:
       configRepository.label: abc
     asserts:
       - notFailedTemplate: {}
+  - it: refuses a label of the configuration repository without uri
+    template: templates/validate.yaml
+    set:
+      mode: spring-cloud
+      configRepository.label: abc
+    asserts:
+      - failedTemplate: { errorPattern: "configRepository.label requires configRepository.uri" }
   - it: refuses pre-4.2.0 release tags in the kubernetes-native mode
     template: templates/validate.yaml
     set:
@@ -102,6 +115,7 @@ tests:
     template: templates/tests/smoke-pod.yaml
     set:
       defaults.replicas: 2
+      postgresql.enabled: false
       mysql: { enabled: true, password: p, rootPassword: r }
     asserts:
       - matchRegex: { path: "spec.containers[0].command[2]", pattern: "up api-gateway 2\\n" }

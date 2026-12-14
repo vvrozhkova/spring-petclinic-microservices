@@ -14,9 +14,15 @@
 {{- if and .Values.grafana.enabled (not .Values.prometheus.enabled) }}
 {{- fail "grafana.enabled requires prometheus.enabled: the data source of the dashboard" }}
 {{- end }}
+{{- if and .Values.mysql.enabled .Values.postgresql.enabled }}
+{{- fail "mysql.enabled and postgresql.enabled are exclusive: the services use one database server, choose one" }}
+{{- end }}
 {{- /* It would be silently ignored: the configuration is in the ConfigMaps of the chart */}}
 {{- if and (include "petclinic.native" .) (or .Values.configRepository.uri .Values.configRepository.label) }}
 {{- fail "configRepository is only read by config-server, which the kubernetes-native mode does not deploy: set mode=spring-cloud, or remove configRepository" }}
+{{- end }}
+{{- if and .Values.configRepository.label (not .Values.configRepository.uri) }}
+{{- fail "configRepository.label requires configRepository.uri: the local configuration repository of the chart has no branch or commit" }}
 {{- end }}
 {{- /* The kubernetes-native mode relies on the kubernetes profile and SBA client added in 4.2.0 */}}
 {{- $tag := toString .Values.image.tag }}

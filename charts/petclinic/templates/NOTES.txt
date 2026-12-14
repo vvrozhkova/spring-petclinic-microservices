@@ -18,9 +18,10 @@ Open http://localhost:{{ include "petclinic.port" (dict "root" . "key" "apiGatew
   kubectl port-forward -n {{ .Release.Namespace }} svc/api-gateway {{ include "petclinic.port" (dict "root" . "key" "apiGateway") }}:{{ include "petclinic.port" (dict "root" . "key" "apiGateway") }}
 {{- end }}
 {{- end }}
-{{- if not .Values.mysql.enabled }}
+{{- if not (or .Values.mysql.enabled .Values.postgresql.enabled) }}
 
-The data is in memory: it is lost when a pod restarts (see mysql.enabled).
+No database server is deployed: give the services one with SPRING_DATASOURCE_* (see
+mysql.enabled and postgresql.enabled).
 {{- end }}
 {{- if $gateway }}
 

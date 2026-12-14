@@ -20,3 +20,6 @@ grafana:
   enabled: true
 ingress:
   enabled: true
+
+postgresql:
+  enabled: false

@@ -1,0 +1,17 @@
+{{- if include "petclinic.postgres.deployed" . }}
+{{- $ctx := dict "root" . "name" "postgres" }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  labels:
+    {{- include "petclinic.labels" $ctx | nindent 4 }}
+spec:
+  clusterIP: None
+  selector:
+    {{- include "petclinic.selectorLabels" $ctx | nindent 4 }}
+  ports:
+    - name: postgres
+      port: {{ .Values.postgresql.port }}
+      targetPort: postgres
+{{- end }}

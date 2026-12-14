@@ -43,7 +43,7 @@ adminServer: { port: 9090, singleton: true }
 {{/*
 Settings of a service: "defaults" overridden by "services.<key>", then the components
 above, in YAML. A single pod for the singletons, and for the services of the database
-without MySQL: each pod would have its own HSQLDB database. In the kubernetes-native mode,
+without a database server: each pod would keep its own data. In the kubernetes-native mode,
 config-server and discovery-server are disabled, and the others wait for neither.
 Usage: include "petclinic.service" (dict "root" $ "key" "vetsService") | fromYaml
 */}}
@@ -61,7 +61,7 @@ Usage: include "petclinic.service" (dict "root" $ "key" "vetsService") | fromYam
 {{- if and $native $c.springCloud -}}
 {{- $_ = set $service "enabled" false -}}
 {{- end -}}
-{{- if or $service.singleton (and $service.database (not .root.Values.mysql.enabled)) -}}
+{{- if or $service.singleton (and $service.database (not (or .root.Values.mysql.enabled .root.Values.postgresql.enabled))) -}}
 {{- $_ = set $service "replicas" 1 -}}
 {{- end -}}
 {{- toYaml $service -}}
@@ -110,6 +110,15 @@ Usage: include "petclinic.validate" (dict "root" $ "key" "vetsService" "service"
 
 {{- define "petclinic.mysql.secretName" -}}
 {{- default "petclinic-mysql" .Values.mysql.existingSecret -}}
+{{- end -}}
+
+{{/* "true" when the chart deploys PostgreSQL itself. */}}
+{{- define "petclinic.postgres.deployed" -}}
+{{- if and .Values.postgresql.enabled (not .Values.postgresql.host) -}}true{{- end -}}
+{{- end -}}
+
+{{- define "petclinic.postgres.secretName" -}}
+{{- default "petclinic-postgresql" .Values.postgresql.existingSecret -}}
 {{- end -}}
 
 {{- define "petclinic.genai.secretName" -}}

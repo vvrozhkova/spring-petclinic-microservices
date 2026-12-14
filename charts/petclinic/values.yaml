@@ -41,11 +41,11 @@ managementPort: 8090
 
 configRepository:
   # configRepository.uri -- Git repository read by config-server, in the `spring-cloud` mode
-  # only. Defaults to the one set in its image (spring-petclinic-microservices-config, on
-  # GitHub).
+  # only, instead of the local configuration repository of the chart (`files/config-repo/`:
+  # the `application.yml` and `<name>.yml` it serves with the `native` profile).
   uri: ""
-  # configRepository.label -- Branch, tag or commit of the repository, in the `spring-cloud`
-  # mode only. Defaults to `main`.
+  # configRepository.label -- Branch, tag or commit of the Git repository, in the `spring-cloud`
+  # mode only. Requires `configRepository.uri`. Defaults to `main`.
   label: ""
 
 # defaults -- Settings of every service. Each of them can be overridden in `services.<name>`.
@@ -54,8 +54,8 @@ defaults:
   # are never deployed in the `kubernetes-native` mode.
   enabled: true
   # defaults.replicas -- Number of pods. config-server, discovery-server and admin-server
-  # always run one pod, and so do customers, visits and vets without MySQL: each pod would
-  # have its own HSQLDB database.
+  # always run one pod, and so do customers, visits and vets without a shared database:
+  # each pod would keep its own data.
   replicas: 1
   # defaults.javaOptions -- Options of the JVM, in `JAVA_TOOL_OPTIONS`. The heap takes half
   # of the memory limit: the other half holds the threads, the classes and the buffers.
@@ -95,9 +95,44 @@ genai:
   # `genai.openaiApiKey`.
   existingSecret: ""
 
+postgresql:
+  # postgresql.enabled -- Whether PostgreSQL is used. It is the database of the services by
+  # default. The chart deploys it, unless `postgresql.host` points to an existing server.
+  enabled: true
+  # postgresql.host -- Host of an existing server. When empty, the chart deploys PostgreSQL
+  # (one pod).
+  host: ""
+  # postgresql.port -- Port of the PostgreSQL server.
+  port: 5432
+  # postgresql.username -- User of the services. It must own the `petclinic` database, whose
+  # name is set in the images.
+  username: petclinic
+  # postgresql.password -- Password of the user, stored in a Secret. The default, like the
+  # one of docker-compose.yml, is for the demo: change it in production.
+  password: petclinic
+  # postgresql.existingSecret -- Existing Secret with the key `password`, used instead of
+  # `postgresql.password`.
+  existingSecret: ""
+  # postgresql.image -- Image of the PostgreSQL deployed by the chart.
+  image: docker.io/library/postgres:17
+  # postgresql.resources -- Resources of the PostgreSQL deployed by the chart.
+  resources:
+    requests:
+      cpu: 100m
+      memory: 512Mi
+    limits:
+      memory: 512Mi
+  persistence:
+    # postgresql.persistence.size -- Size of the volume. It is kept when the chart is
+    # uninstalled.
+    size: 2Gi
+    # postgresql.persistence.storageClassName -- Storage class of the volume. Defaults to
+    # the one of the cluster.
+    storageClassName: ""
+
 mysql:
-  # mysql.enabled -- Whether MySQL is used. Otherwise, each pod has its own HSQLDB database,
-  # in memory.
+  # mysql.enabled -- Whether MySQL is used instead of PostgreSQL, deployed by the chart or
+  # external (`mysql.host`). It is mutually exclusive with `postgresql.enabled`.
   enabled: false
   # mysql.host -- Host of an existing server. When empty, the chart deploys MySQL (one pod).
   host: ""
