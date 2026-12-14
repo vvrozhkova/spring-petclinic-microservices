@@ -1,5 +1,7 @@
 server.port: 8888
 spring:
+  application:
+    name: config-server
   # The configuration repository is local by default: the files packaged with the Helm chart
   profiles:
     active: native

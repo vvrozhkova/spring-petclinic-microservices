@@ -4,7 +4,7 @@
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 
 This project demonstrates how to split the classic Spring PetClinic sample application into **[microservices](http://www.martinfowler.com/articles/microservices.html)**, with a **Vue.js frontend** and a Spring AI-powered chatbot.
-To achieve that goal, it relies on Spring Boot, **Spring Cloud Gateway**, **Spring Cloud Circuit Breaker** with Resilience4j, **Spring Cloud Config**, Micrometer Tracing with Zipkin, Prometheus and Grafana for monitoring, 
+To achieve that goal, it relies on Spring Boot, **Spring Cloud Gateway**, **Spring Cloud Circuit Breaker** with Resilience4j, **Spring Cloud Config**, Micrometer Tracing with Zipkin, Prometheus and Grafana for monitoring, Elasticsearch, Logstash and Kibana for centralized logging,
 Spring Boot Admin, Chaos Monkey for Spring Boot,  and the Eureka Service Discovery from the [Spring Cloud Netflix](https://github.com/spring-cloud/spring-cloud-netflix) technology stack.
 
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/spring-petclinic/spring-petclinic-microservices)
@@ -15,7 +15,7 @@ Spring Boot Admin, Chaos Monkey for Spring Boot,  and the Eureka Service Discove
 
 Every microservice is a Spring Boot application and can be started locally using IDE or `../mvnw spring-boot:run` command.
 Please note that supporting services (Config and Discovery Server) must be started before any other application (Customers, Vets, Visits and API).
-Startup of Tracing server, Admin server, Grafana and Prometheus is optional.
+Startup of Tracing server, Admin server, Grafana, Prometheus and the ELK stack (Elasticsearch, Logstash, Kibana) is optional.
 If everything goes well, you can access the following services at given location:
 * Discovery Server - http://localhost:8761
 * Config Server - http://localhost:8888
@@ -25,6 +25,9 @@ If everything goes well, you can access the following services at given location
 * Admin Server (Spring Boot Admin) - http://localhost:9090
 * Grafana Dashboards - http://localhost:3030
 * Prometheus - http://localhost:9091
+* Elasticsearch - http://localhost:9200
+* Logstash - localhost:5000 (TCP input, JSON lines)
+* Kibana - http://localhost:5601
 
 The configuration served by Config Server is local, in `charts/petclinic/files/config-repo/`:
 `application.yml`, common to the services, and a `<service>.yml` per service. Config Server
@@ -97,6 +100,8 @@ are usually not enough and make the `docker-compose up` painfully slow.*
 If you experience issues with running the system via docker-compose you can try running the `./scripts/run_all.sh` script that will start the infrastructure 
 services via `docker compose` and all the Java based applications via standard `nohup java -jar ...` command.
 The logs will be available under `${ROOT}/target/nameoftheapp.log`.
+The script also starts Elasticsearch, Logstash and Kibana, and runs the Java applications with the `elk` Spring profile
+(`SPRING_PROFILES_INCLUDE=elk`, `LOGSTASH_HOST=localhost`) so they send their logs to Logstash.
 
 By default the applications are started without the `chaos-monkey` profile. Pass the optional `--chaos-monkey` flag to enable it and interact with Spring Boot Chaos Monkey:
 ```bash
@@ -139,6 +144,7 @@ The optional components of `docker-compose.yml` are disabled by default; Postgre
 | `zipkin.enabled` | Deploys Zipkin (`tracing-server`) |
 | `prometheus.enabled` | Deploys Prometheus, which scrapes every pod of the services |
 | `grafana.enabled` | Deploys Grafana with the PetClinic dashboard (requires `prometheus.enabled`) |
+| `elk.enabled` | Deploys Elasticsearch, Logstash and Kibana, and sends the JSON logs of the services to Logstash |
 | `postgresql.enabled` | Uses PostgreSQL (default), deployed by the chart or external (`postgresql.host`) |
 | `mysql.enabled` | Uses MySQL instead of PostgreSQL, deployed by the chart or external (`mysql.host`) |
 | `ingress.enabled` | Exposes `api-gateway` through an Ingress |
@@ -251,7 +257,8 @@ scripts of each 3 microservices.
 ### Use the Spring 'mysql' profile instead
 
 To use MySQL, add the `mysql` Spring profile to the active profiles (`--spring.profiles.active=mysql`
-as program argument, or `SPRING_PROFILES_ACTIVE=docker,mysql` in Docker) and point `MYSQL_HOST`,
+as program argument, or `SPRING_PROFILES_ACTIVE=docker,mysql,elk` in Docker; keep `elk` to send the logs
+to Logstash) and point `MYSQL_HOST`,
 `MYSQL_PORT`, `MYSQL_DB`, `MYSQL_USER` and `MYSQL_PASSWORD` to the server (`localhost:3306` with the
 `root`/`petclinic` credentials by default). The `db/mysql/{schema,data}.sql` scripts then replace those
 of PostgreSQL. With the Helm chart, set `mysql.enabled=true` and `postgresql.enabled=false`, or
@@ -299,6 +306,43 @@ All those three REST controllers `OwnerResource`, `PetResource` and `VisitResour
 * `visits-service` application has the following custom metrics enabled:
   * @Timed: `petclinic.visit`
 
+## Centralized logging with ELK
+
+Elasticsearch, Logstash and Kibana are included in `docker-compose.yml`:
+
+* Elasticsearch - http://localhost:9200
+* Logstash - localhost:5000 (TCP input, JSON lines)
+* Kibana - http://localhost:5601
+
+Every service has a `logback-spring.xml` that keeps the console and file appenders and, when the
+`elk` Spring profile is active, adds a `LogstashTcpSocketAppender` encoded with
+[`logstash-logback-encoder`](https://github.com/logstash/logstash-logback-encoder). The destination
+defaults to `logstash-server:5000` and can be changed with `LOGSTASH_HOST` and `LOGSTASH_PORT`.
+Activities of the services are logged as well: for example customers create/update owners and pets,
+visits save visits, vets return the list of vets, api-gateway fetches owner details and logs
+circuit-breaker fallbacks, and genai-service logs chat requests and vector store initialization.
+
+* With `docker-compose.yml`, the services run with `SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-docker,elk}`,
+  so they send their logs to Logstash by default. Set `SPRING_PROFILES_ACTIVE=docker` to disable sending
+  them, or include `elk` in your own value (for example `docker,mysql,elk`).
+* With `./scripts/run_all.sh`, the infrastructure starts the ELK components too, and the Java applications
+  run on the host with `SPRING_PROFILES_INCLUDE=elk` and `LOGSTASH_HOST=localhost`.
+* With the Helm chart, set `elk.enabled=true`: the chart deploys the three components and appends `elk`
+  to the active profiles of the services.
+
+Logstash writes the events to the daily indices `petclinic-logs-YYYY.MM.dd` of Elasticsearch and adds a
+`service` field from each service's `spring.application.name`.
+
+To read the logs in Kibana, open http://localhost:5601 and create a data view (Stack Management ->
+Data Views) with the index pattern `petclinic-logs-*` and the time field `@timestamp`. You can also
+create it through the Kibana API once Kibana is ready:
+
+```bash
+curl -X POST http://localhost:5601/api/data_views/data_view \
+  -H 'kbn-xsrf: true' -H 'Content-Type: application/json' \
+  -d '{"data_view":{"title":"petclinic-logs-*","name":"PetClinic logs","timeFieldName":"@timestamp"}}'
+```
+
 ## Looking for something in particular?
 
 | Spring Cloud components         | Resources  |
@@ -309,6 +353,7 @@ All those three REST controllers `OwnerResource`, `PetResource` and `VisitResour
 | Docker Compose                  | [Spring Boot with Docker guide](https://spring.io/guides/gs/spring-boot-docker/) and [docker-compose file](docker-compose.yml) |
 | Circuit Breaker                 | [Resilience4j fallback method](spring-petclinic-api-gateway/src/main/java/org/springframework/samples/petclinic/api/boundary/web/ApiGatewayController.java)  |
 | Grafana / Prometheus Monitoring | [Micrometer implementation](https://micrometer.io/), [Spring Boot Actuator Production Ready Metrics] |
+| Centralized logging / ELK | [Logstash pipeline](docker/logstash/pipeline/logstash.conf), [Logback configuration](spring-petclinic-customers-service/src/main/resources/logback-spring.xml) |
 
 | Front-end module   | Files                                                                                                                                                                                                 |
 |--------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|

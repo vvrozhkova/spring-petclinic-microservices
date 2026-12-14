@@ -8,6 +8,13 @@ templates:
   - templates/grafana-configmap.yaml
   - templates/grafana-deployment.yaml
   - templates/grafana-svc.yaml
+  - templates/elasticsearch-deployment.yaml
+  - templates/elasticsearch-svc.yaml
+  - templates/logstash-configmap.yaml
+  - templates/logstash-deployment.yaml
+  - templates/logstash-svc.yaml
+  - templates/kibana-deployment.yaml
+  - templates/kibana-svc.yaml
   - templates/api-gateway-ingress.yaml
   - templates/mysql-secret.yaml
   - templates/genai-secret.yaml
@@ -23,11 +30,62 @@ tests:
       - templates/grafana-configmap.yaml
       - templates/grafana-deployment.yaml
       - templates/grafana-svc.yaml
+      - templates/elasticsearch-deployment.yaml
+      - templates/elasticsearch-svc.yaml
+      - templates/logstash-configmap.yaml
+      - templates/logstash-deployment.yaml
+      - templates/logstash-svc.yaml
+      - templates/kibana-deployment.yaml
+      - templates/kibana-svc.yaml
       - templates/api-gateway-ingress.yaml
       - templates/mysql-secret.yaml
       - templates/genai-secret.yaml
     asserts:
       - hasDocuments: { count: 0 }
+  - it: sends the log events to Logstash when ELK is enabled
+    template: templates/services-deployment.yaml
+    set:
+      elk.enabled: true
+    documentSelector: { path: metadata.name, value: vets-service }
+    asserts:
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: SPRING_PROFILES_ACTIVE, value: "kubernetes,elk" } }
+  - it: combines the elk profile with mysql
+    template: templates/services-deployment.yaml
+    set:
+      elk.enabled: true
+      mysql: { enabled: true, existingSecret: db }
+      postgresql.enabled: false
+    documentSelector: { path: metadata.name, value: vets-service }
+    asserts:
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: SPRING_PROFILES_ACTIVE, value: "kubernetes,mysql,elk" } }
+  - it: combines the elk profile with the native config-server
+    template: templates/services-deployment.yaml
+    set:
+      mode: spring-cloud
+      elk.enabled: true
+    documentSelector: { path: metadata.name, value: config-server }
+    asserts:
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: SPRING_PROFILES_ACTIVE, value: "native,elk" } }
+  - it: indexes the logs in Elasticsearch
+    template: templates/logstash-configmap.yaml
+    set:
+      elk.enabled: true
+    asserts:
+      - matchRegex: { path: 'data["logstash.conf"]', pattern: "codec => json_lines" }
+      - matchRegex: { path: 'data["logstash.conf"]', pattern: "elasticsearch-server:9200" }
+      - matchRegex: { path: 'data["logstash.conf"]', pattern: "petclinic-logs-" }
+      - matchRegex: { path: 'data["logstash.conf"]', pattern: "manage_template => false" }
+  - it: points Kibana to Elasticsearch
+    template: templates/kibana-deployment.yaml
+    set:
+      elk.enabled: true
+    asserts:
+      - contains:
+          path: "spec.template.spec.containers[0].env"
+          content: { name: ELASTICSEARCH_HOSTS, value: "http://elasticsearch-server:9200" }
+      - contains:
+          path: "spec.template.spec.containers[0].env"
+          content: { name: XPACK_SECURITY_ENABLED, value: "false" }
   - it: sends the traces to Zipkin
     template: templates/services-deployment.yaml
     set:
@@ -72,20 +130,34 @@ tests:
           content: { name: OPENAI_API_KEY, valueFrom: { secretKeyRef: { name: petclinic-genai, key: OPENAI_API_KEY } } }
         template: templates/services-deployment.yaml
         documentSelector: { path: metadata.name, value: genai-service }
-  - it: sets a numeric user, as the images of Prometheus and Zipkin only have a name
-    templates: [templates/zipkin-deployment.yaml, templates/prometheus-deployment.yaml, templates/grafana-deployment.yaml]
+  - it: sets a numeric user, as the images of the observability components only have a name
+    templates:
+      - templates/zipkin-deployment.yaml
+      - templates/prometheus-deployment.yaml
+      - templates/grafana-deployment.yaml
+      - templates/elasticsearch-deployment.yaml
+      - templates/logstash-deployment.yaml
+      - templates/kibana-deployment.yaml
     set:
       zipkin.enabled: true
       prometheus.enabled: true
       grafana.enabled: true
+      elk.enabled: true
     asserts:
       - isType: { path: spec.template.spec.securityContext.runAsUser, type: int }
   - it: lets the platform choose the user
-    templates: [templates/zipkin-deployment.yaml, templates/prometheus-deployment.yaml, templates/grafana-deployment.yaml]
+    templates:
+      - templates/zipkin-deployment.yaml
+      - templates/prometheus-deployment.yaml
+      - templates/grafana-deployment.yaml
+      - templates/elasticsearch-deployment.yaml
+      - templates/logstash-deployment.yaml
+      - templates/kibana-deployment.yaml
     set:
       zipkin.enabled: true
       prometheus.enabled: true
       grafana.enabled: true
+      elk.enabled: true
       podSecurityContext: null
     asserts:
       - notExists: { path: spec.template.spec.securityContext }

@@ -1,0 +1,83 @@
+{{- if .Values.elk.enabled }}
+{{- $ctx := dict "root" . "name" "logstash-server" }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: logstash-server
+  labels:
+    {{- include "petclinic.labels" $ctx | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "petclinic.selectorLabels" $ctx | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "petclinic.labels" $ctx | nindent 8 }}
+      annotations:
+        # Restarts the pod when the configuration changes
+        checksum/config: {{ tpl (.Files.Get "files/logstash/logstash.conf") . | sha256sum }}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- if .Values.podSecurityContext }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      {{- end }}
+      containers:
+        - name: logstash
+          image: {{ .Values.elk.logstash.image | quote }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          env:
+            - name: LS_JAVA_OPTS
+              value: {{ .Values.elk.logstash.javaOptions | quote }}
+          ports:
+            - name: logstash
+              containerPort: 5000
+            - name: monitoring
+              containerPort: 9600
+          startupProbe:
+            httpGet:
+              path: /_node/stats
+              port: monitoring
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /_node/stats
+              port: monitoring
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 12
+          livenessProbe:
+            httpGet:
+              path: /_node/stats
+              port: monitoring
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 6
+          resources:
+            {{- toYaml .Values.elk.logstash.resources | nindent 12 }}
+          volumeMounts:
+            - name: pipeline
+              mountPath: /usr/share/logstash/pipeline
+              readOnly: true
+      volumes:
+        - name: pipeline
+          configMap:
+            name: logstash-server
+{{- end }}

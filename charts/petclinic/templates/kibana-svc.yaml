@@ -1,0 +1,16 @@
+{{- if .Values.elk.enabled }}
+{{- $ctx := dict "root" . "name" "kibana-server" }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: kibana-server
+  labels:
+    {{- include "petclinic.labels" $ctx | nindent 4 }}
+spec:
+  selector:
+    {{- include "petclinic.selectorLabels" $ctx | nindent 4 }}
+  ports:
+    - name: http
+      port: 5601
+      targetPort: http
+{{- end }}

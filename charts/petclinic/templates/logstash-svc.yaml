@@ -1,0 +1,16 @@
+{{- if .Values.elk.enabled }}
+{{- $ctx := dict "root" . "name" "logstash-server" }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: logstash-server
+  labels:
+    {{- include "petclinic.labels" $ctx | nindent 4 }}
+spec:
+  selector:
+    {{- include "petclinic.selectorLabels" $ctx | nindent 4 }}
+  ports:
+    - name: logstash
+      port: 5000
+      targetPort: logstash
+{{- end }}

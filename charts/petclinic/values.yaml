@@ -214,6 +214,49 @@ grafana:
     limits:
       memory: 256Mi
 
+elk:
+  # elk.enabled -- Whether Elasticsearch, Logstash and Kibana (elasticsearch-server,
+  # logstash-server, kibana-server) are deployed, and the services send their JSON logs to
+  # Logstash through the `elk` Spring profile. As in docker-compose.yml, Logstash writes the
+  # daily indices `petclinic-logs-YYYY.MM.dd` to Elasticsearch. Kibana is without login: do
+  # not expose it. The logs are in an emptyDir: they are lost when the pod of Elasticsearch
+  # restarts.
+  enabled: false
+  elasticsearch:
+    # elk.elasticsearch.image -- Image of Elasticsearch.
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.12.0
+    # elk.elasticsearch.javaOptions -- Options of the JVM, in `ES_JAVA_OPTS`.
+    javaOptions: -Xms512m -Xmx512m
+    # elk.elasticsearch.resources -- Resources of Elasticsearch.
+    resources:
+      requests:
+        cpu: 200m
+        memory: 1Gi
+      limits:
+        memory: 1Gi
+  logstash:
+    # elk.logstash.image -- Image of Logstash.
+    image: docker.elastic.co/logstash/logstash:8.12.0
+    # elk.logstash.javaOptions -- Options of the JVM, in `LS_JAVA_OPTS`.
+    javaOptions: -Xms256m -Xmx256m
+    # elk.logstash.resources -- Resources of Logstash.
+    resources:
+      requests:
+        cpu: 100m
+        memory: 768Mi
+      limits:
+        memory: 768Mi
+  kibana:
+    # elk.kibana.image -- Image of Kibana.
+    image: docker.elastic.co/kibana/kibana:8.12.0
+    # elk.kibana.resources -- Resources of Kibana.
+    resources:
+      requests:
+        cpu: 100m
+        memory: 768Mi
+      limits:
+        memory: 768Mi
+
 ingress:
   # ingress.enabled -- Whether the application (the api-gateway service) is exposed by an
   # Ingress.

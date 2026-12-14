@@ -1,0 +1,12 @@
+{{- if .Values.elk.enabled }}
+{{- $ctx := dict "root" . "name" "logstash-server" }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: logstash-server
+  labels:
+    {{- include "petclinic.labels" $ctx | nindent 4 }}
+data:
+  logstash.conf: |
+    {{- tpl (.Files.Get "files/logstash/logstash.conf") . | nindent 4 }}
+{{- end }}
