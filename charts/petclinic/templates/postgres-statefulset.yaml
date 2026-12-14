@@ -63,19 +63,19 @@ spec:
           # Over TCP: closed while PostgreSQL initializes its volume
           startupProbe:
             exec:
-              command: [pg_isready, --host=127.0.0.1, "--port={{ .Values.postgresql.port }}"]
+              command: [pg_isready, --host=127.0.0.1, "--port={{ .Values.postgresql.port }}", "--username={{ .Values.postgresql.username }}"]
             periodSeconds: 5
             timeoutSeconds: 5
             failureThreshold: 60
           readinessProbe:
             exec:
-              command: [pg_isready, --host=127.0.0.1, "--port={{ .Values.postgresql.port }}"]
+              command: [pg_isready, --host=127.0.0.1, "--port={{ .Values.postgresql.port }}", "--username={{ .Values.postgresql.username }}"]
             periodSeconds: 5
             timeoutSeconds: 5
             failureThreshold: 3
           livenessProbe:
             exec:
-              command: [pg_isready, --host=127.0.0.1, "--port={{ .Values.postgresql.port }}"]
+              command: [pg_isready, --host=127.0.0.1, "--port={{ .Values.postgresql.port }}", "--username={{ .Values.postgresql.username }}"]
             periodSeconds: 10
             timeoutSeconds: 5
             failureThreshold: 6

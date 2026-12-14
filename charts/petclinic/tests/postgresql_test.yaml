@@ -25,6 +25,14 @@ tests:
       - notContains: { path: "spec.template.spec.containers[0].env", content: { name: SPRING_DATASOURCE_URL, value: "jdbc:postgresql://postgres:5432/petclinic" } }
         template: templates/services-deployment.yaml
         documentSelector: { path: metadata.name, value: api-gateway }
+  - it: probes PostgreSQL as the configured user
+    template: templates/postgres-statefulset.yaml
+    set:
+      postgresql.username: petclinic_user
+    asserts:
+      - contains: { path: "spec.template.spec.containers[0].startupProbe.exec.command", content: "--username=petclinic_user" }
+      - contains: { path: "spec.template.spec.containers[0].readinessProbe.exec.command", content: "--username=petclinic_user" }
+      - contains: { path: "spec.template.spec.containers[0].livenessProbe.exec.command", content: "--username=petclinic_user" }
   - it: is not used with MySQL
     set:
       postgresql.enabled: false
