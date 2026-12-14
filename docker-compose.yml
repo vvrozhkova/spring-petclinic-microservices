@@ -34,6 +34,27 @@ services:
     ports:
      - 8761:8761
 
+  postgres-server:
+    image: docker.io/library/postgres:17
+    container_name: postgres-server
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-petclinic}
+      POSTGRES_USER: ${POSTGRES_USER:-petclinic}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-petclinic}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-petclinic} -d ${POSTGRES_DB:-petclinic}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    ports:
+     - 5432:5432
+    volumes:
+     - postgres-data:/var/lib/postgresql/data
+
   customers-service:
     image: springcommunity/spring-petclinic-customers-service
     container_name: customers-service
@@ -41,10 +62,24 @@ services:
       resources:
         limits:
           memory: 512M
+    environment:
+      - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-docker}
+      - POSTGRES_HOST=${POSTGRES_HOST:-postgres-server}
+      - POSTGRES_PORT=${POSTGRES_PORT:-5432}
+      - POSTGRES_DB=${POSTGRES_DB:-petclinic}
+      - POSTGRES_USER=${POSTGRES_USER:-petclinic}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-petclinic}
+      - MYSQL_HOST=${MYSQL_HOST:-localhost}
+      - MYSQL_PORT=${MYSQL_PORT:-3306}
+      - MYSQL_DB=${MYSQL_DB:-petclinic}
+      - MYSQL_USER=${MYSQL_USER:-root}
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD:-petclinic}
     depends_on:
       config-server:
         condition: service_healthy
       discovery-server:
+        condition: service_healthy
+      postgres-server:
         condition: service_healthy
     ports:
     - 8081:8081
@@ -56,10 +91,24 @@ services:
       resources:
         limits:
           memory: 512M
+    environment:
+      - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-docker}
+      - POSTGRES_HOST=${POSTGRES_HOST:-postgres-server}
+      - POSTGRES_PORT=${POSTGRES_PORT:-5432}
+      - POSTGRES_DB=${POSTGRES_DB:-petclinic}
+      - POSTGRES_USER=${POSTGRES_USER:-petclinic}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-petclinic}
+      - MYSQL_HOST=${MYSQL_HOST:-localhost}
+      - MYSQL_PORT=${MYSQL_PORT:-3306}
+      - MYSQL_DB=${MYSQL_DB:-petclinic}
+      - MYSQL_USER=${MYSQL_USER:-root}
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD:-petclinic}
     depends_on:
       config-server:
         condition: service_healthy
       discovery-server:
+        condition: service_healthy
+      postgres-server:
         condition: service_healthy
     ports:
      - 8082:8082
@@ -71,10 +120,24 @@ services:
       resources:
         limits:
           memory: 512M
+    environment:
+      - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-docker}
+      - POSTGRES_HOST=${POSTGRES_HOST:-postgres-server}
+      - POSTGRES_PORT=${POSTGRES_PORT:-5432}
+      - POSTGRES_DB=${POSTGRES_DB:-petclinic}
+      - POSTGRES_USER=${POSTGRES_USER:-petclinic}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-petclinic}
+      - MYSQL_HOST=${MYSQL_HOST:-localhost}
+      - MYSQL_PORT=${MYSQL_PORT:-3306}
+      - MYSQL_DB=${MYSQL_DB:-petclinic}
+      - MYSQL_USER=${MYSQL_USER:-root}
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD:-petclinic}
     depends_on:
       config-server:
         condition: service_healthy
       discovery-server:
+        condition: service_healthy
+      postgres-server:
         condition: service_healthy
     ports:
      - 8083:8083
@@ -161,3 +224,6 @@ services:
           memory: 256M
     ports:
     - 9091:9090
+
+volumes:
+  postgres-data:

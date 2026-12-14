@@ -2,10 +2,15 @@ spring:
   cloud:
     config:
       enabled: false
+  datasource:
+    url: jdbc:hsqldb:mem:petclinic
+    username: sa
+    password: ""
   sql:
     init:
       schema-locations: classpath*:db/hsqldb/schema.sql
       data-locations: classpath*:db/hsqldb/data.sql
+      mode: always
   jpa:
     hibernate:
       ddl-auto: none
