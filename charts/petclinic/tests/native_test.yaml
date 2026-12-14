@@ -23,7 +23,7 @@ tests:
     asserts:
       - matchRegex: { path: 'data["application.yml"]', pattern: "shutdown: graceful" }
       - matchRegex: { path: 'data["application.yml"]', pattern: "open-in-view: false" }
-      - matchRegex: { path: 'data["application.yml"]', pattern: "classpath\\*:db/hsqldb/schema.sql" }
+      - matchRegex: { path: 'data["application.yml"]', pattern: "classpath\\*:db/postgresql/schema.sql" }
       - matchRegex: { path: 'data["application.yml"]', pattern: "on-profile: mysql\\n(.*\\n)+.*classpath\\*:db/mysql/schema.sql" }
       - matchRegex: { path: 'data["application.yml"]', pattern: "on-profile: chaos-monkey" }
       - matchRegex: { path: 'data["application.yml"]', pattern: "include: \"\\*\"" }

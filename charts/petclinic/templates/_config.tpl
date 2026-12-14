@@ -1,8 +1,8 @@
 {{/*
 Spring configuration of the kubernetes-native mode, in the ConfigMaps mounted under /config/
 and imported by the `kubernetes` profile of the images. It carries over what config-server
-serves from the configuration repository (spring-petclinic-microservices-config) in the
-spring-cloud mode, without Eureka nor the obsolete properties.
+serves from the configuration repository, in the spring-cloud mode, without Eureka nor the
+obsolete properties.
 */}}
 
 {{/*
@@ -20,8 +20,9 @@ spring:
       ddl-auto: none
   sql:
     init:
-      schema-locations: classpath*:db/hsqldb/schema.sql
-      data-locations: classpath*:db/hsqldb/data.sql
+      schema-locations: classpath*:db/postgresql/schema.sql
+      data-locations: classpath*:db/postgresql/data.sql
+      mode: always
   boot:
     admin:
       client:

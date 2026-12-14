@@ -6,10 +6,16 @@
 {{- if $service.enabled }}
 {{- $image := printf "%s/%s%s:%s" $.Values.image.registry $.Values.image.repositoryPrefix $name $.Values.image.tag }}
 {{- $mysql := and $.Values.mysql.enabled $service.database }}
+{{- $postgres := and $.Values.postgresql.enabled $service.database }}
 {{- $native := include "petclinic.native" $ }}
+{{- /* config-server serves the configuration of files/config-repo, unless configRepository.uri gives a Git repository */}}
+{{- $localConfigRepo := and (not $native) (not $.Values.configRepository.uri) }}
 {{- /* kubernetes imports the ConfigMaps of the chart, docker sets the addresses of
 config-server and discovery-server */}}
 {{- $profiles := ternary "kubernetes" "docker" (eq $native "true") }}
+{{- if and (eq $key "configServer") $localConfigRepo }}
+{{- $profiles = "native" }}
+{{- end }}
 {{- if $mysql }}
 {{- $profiles = printf "%s,mysql" $profiles }}
 {{- end }}
@@ -51,7 +57,7 @@ spec:
       securityContext:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-      {{- if or $waitFor $mysql }}
+      {{- if or $waitFor $mysql $postgres }}
       initContainers:
         {{- range $waitFor }}
         - name: wait-for-{{ kebabcase . }}
@@ -77,6 +83,27 @@ spec:
         # (unknown host), 7 (refused) and 28 (timeout). The service can then fail fast, with
         # the error of MySQL in its logs, e.g. a wrong password.
         - name: wait-for-mysql
+          image: {{ $image | quote }}
+          {{- with $.Values.image.pullPolicy }}
+          imagePullPolicy: {{ . | quote }}
+          {{- end }}
+          command:
+            - sh
+            - -c
+            - until curl -s -m 5 -o /dev/null http://{{ $address }}; rc=$?; [ $rc -ne 6 ] && [ $rc -ne 7 ] && [ $rc -ne 28 ]; do echo waiting for {{ $address }}; sleep 2; done
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+        {{- end }}
+        {{- if $postgres }}
+        {{- $address := printf "%s:%v" (default "postgres" $.Values.postgresql.host) $.Values.postgresql.port }}
+        # Until the port of PostgreSQL accepts connections: closed while it initializes
+        # its volume. curl does not speak the PostgreSQL protocol, but only fails to
+        # connect with the codes 6 (unknown host), 7 (refused) and 28 (timeout).
+        - name: wait-for-postgres
           image: {{ $image | quote }}
           {{- with $.Values.image.pullPolicy }}
           imagePullPolicy: {{ . | quote }}
@@ -129,6 +156,10 @@ spec:
                   fieldPath: status.podIP
             {{- end }}
             {{- if eq $key "configServer" }}
+            {{- if $localConfigRepo }}
+            - name: SPRING_CLOUD_CONFIG_SERVER_NATIVE_SEARCH_LOCATIONS
+              value: file:/config-repo/
+            {{- else }}
             # Fetches the repository at most once a minute, instead of at each request,
             # such as the ones of its readiness probe
             - name: SPRING_CLOUD_CONFIG_SERVER_GIT_REFRESH_RATE
@@ -142,6 +173,7 @@ spec:
               value: {{ . | quote }}
             {{- end }}
             {{- end }}
+            {{- end }}
             {{- if $mysql }}
             - name: SPRING_DATASOURCE_URL
               value: {{ printf "jdbc:mysql://%s:%v/petclinic?%s" (default "mysql" $.Values.mysql.host) $.Values.mysql.port $.Values.mysql.jdbcParameters | quote }}
@@ -151,6 +183,17 @@ spec:
               valueFrom:
                 secretKeyRef:
                   name: {{ include "petclinic.mysql.secretName" $ | quote }}
+                  key: password
+            {{- end }}
+            {{- if $postgres }}
+            - name: SPRING_DATASOURCE_URL
+              value: {{ printf "jdbc:postgresql://%s:%v/petclinic" (default "postgres" $.Values.postgresql.host) $.Values.postgresql.port | quote }}
+            - name: SPRING_DATASOURCE_USERNAME
+              value: {{ $.Values.postgresql.username | quote }}
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "petclinic.postgres.secretName" $ | quote }}
                   key: password
             {{- end }}
             {{- if eq $key "genaiService" }}
@@ -231,6 +274,11 @@ spec:
               mountPath: /config
               readOnly: true
             {{- end }}
+            {{- if and (eq $key "configServer") $localConfigRepo }}
+            - name: config-repo
+              mountPath: /config-repo
+              readOnly: true
+            {{- end }}
       volumes:
         - name: tmp
           emptyDir: {}
@@ -243,6 +291,12 @@ spec:
                   name: petclinic-config
               - configMap:
                   name: {{ $name }}-config
+        {{- end }}
+        {{- if and (eq $key "configServer") $localConfigRepo }}
+        # /config-repo/application.yml and /config-repo/<name>.yml
+        - name: config-repo
+          configMap:
+            name: petclinic-config-repo
         {{- end }}
 {{- end }}
 {{- end }}

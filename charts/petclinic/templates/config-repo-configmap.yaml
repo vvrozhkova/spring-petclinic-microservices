@@ -1,0 +1,15 @@
+{{- if and (not (include "petclinic.native" .)) (not .Values.configRepository.uri) }}
+{{- /* Configuration repository served by config-server with the native profile: the local
+configuration of files/config-repo, instead of the Git repository on GitHub */}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: petclinic-config-repo
+  labels:
+    {{- include "petclinic.labels" (dict "root" . "name" "config-repo") | nindent 4 }}
+data:
+{{- range $path, $_ := .Files.Glob "files/config-repo/*" }}
+  {{ base $path }}: |-
+{{ $.Files.Get $path | indent 4 }}
+{{- end }}
+{{- end }}

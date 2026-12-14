@@ -7,6 +7,7 @@ templates:
 set:
   mysql.enabled: true
   mysql.existingSecret: db
+  postgresql.enabled: false
 tests:
   - it: is not used by default
     set:

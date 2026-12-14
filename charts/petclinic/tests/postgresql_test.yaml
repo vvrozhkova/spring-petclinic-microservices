@@ -1,0 +1,78 @@
+suite: postgresql
+templates:
+  - templates/services-deployment.yaml
+  - templates/postgres-svc.yaml
+  - templates/postgres-statefulset.yaml
+  - templates/postgres-secret.yaml
+set:
+  postgresql.enabled: true
+  postgresql.existingSecret: db
+tests:
+  - it: is used by default, and only by the services with a database
+    asserts:
+      - hasDocuments: { count: 1 }
+        template: templates/postgres-svc.yaml
+      - hasDocuments: { count: 1 }
+        template: templates/postgres-statefulset.yaml
+      - hasDocuments: { count: 0 }
+        template: templates/postgres-secret.yaml
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: SPRING_PROFILES_ACTIVE, value: "kubernetes" } }
+        template: templates/services-deployment.yaml
+        documentSelector: { path: metadata.name, value: vets-service }
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: SPRING_DATASOURCE_URL, value: "jdbc:postgresql://postgres:5432/petclinic" } }
+        template: templates/services-deployment.yaml
+        documentSelector: { path: metadata.name, value: vets-service }
+      - notContains: { path: "spec.template.spec.containers[0].env", content: { name: SPRING_DATASOURCE_URL, value: "jdbc:postgresql://postgres:5432/petclinic" } }
+        template: templates/services-deployment.yaml
+        documentSelector: { path: metadata.name, value: api-gateway }
+  - it: is not used with MySQL
+    set:
+      postgresql.enabled: false
+      mysql: { enabled: true, password: p, rootPassword: r }
+    asserts:
+      - hasDocuments: { count: 0 }
+        template: templates/postgres-svc.yaml
+      - hasDocuments: { count: 0 }
+        template: templates/postgres-statefulset.yaml
+      - hasDocuments: { count: 0 }
+        template: templates/postgres-secret.yaml
+  - it: uses an existing server
+    set:
+      postgresql.host: db.example.com
+    asserts:
+      - hasDocuments: { count: 0 }
+        template: templates/postgres-svc.yaml
+      - hasDocuments: { count: 0 }
+        template: templates/postgres-statefulset.yaml
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: SPRING_DATASOURCE_URL, value: "jdbc:postgresql://db.example.com:5432/petclinic" } }
+        template: templates/services-deployment.yaml
+        documentSelector: { path: metadata.name, value: vets-service }
+  - it: requires a password
+    template: templates/postgres-secret.yaml
+    set:
+      postgresql: { existingSecret: "", password: "" }
+    asserts:
+      - failedTemplate: { errorMessage: postgresql.password or postgresql.existingSecret is required }
+  - it: waits for PostgreSQL in an init container, then fails fast
+    template: templates/services-deployment.yaml
+    set:
+      postgresql: { enabled: true, password: p }
+    documentSelector: { path: metadata.name, value: vets-service }
+    asserts:
+      - equal: { path: "spec.template.spec.initContainers[0].name", value: wait-for-postgres }
+      - matchRegex: { path: "spec.template.spec.initContainers[0].command[2]", pattern: "http://postgres:5432;" }
+  - it: waits for an external PostgreSQL on its host and port
+    template: templates/services-deployment.yaml
+    set:
+      postgresql: { enabled: true, host: db.example.com, port: 5433, password: p }
+    documentSelector: { path: metadata.name, value: customers-service }
+    asserts:
+      - matchRegex: { path: "spec.template.spec.initContainers[0].command[2]", pattern: "http://db.example.com:5433;" }
+  - it: does not wait for PostgreSQL without it, nor in the services without database
+    template: templates/services-deployment.yaml
+    set:
+      postgresql.enabled: false
+      mysql: { enabled: true, password: p, rootPassword: r }
+    documentSelector: { path: metadata.name, value: api-gateway }
+    asserts:
+      - notExists: { path: spec.template.spec.initContainers }

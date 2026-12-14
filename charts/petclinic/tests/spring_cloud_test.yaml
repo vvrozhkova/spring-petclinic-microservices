@@ -3,6 +3,7 @@ templates:
   - templates/services-deployment.yaml
   - templates/services-svc.yaml
   - templates/services-metrics-svc.yaml
+  - templates/config-repo-configmap.yaml
 set:
   mode: spring-cloud
 tests:
@@ -44,10 +45,30 @@ tests:
   - it: pins the configuration repository
     template: templates/services-deployment.yaml
     set:
+      configRepository.uri: https://example.com/config.git
       configRepository.label: abc
     documentSelector: { path: metadata.name, value: config-server }
     asserts:
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: SPRING_CLOUD_CONFIG_SERVER_GIT_URI, value: https://example.com/config.git } }
       - contains: { path: "spec.template.spec.containers[0].env", content: { name: SPRING_CLOUD_CONFIG_SERVER_GIT_DEFAULT_LABEL, value: abc } }
+      - notContains: { path: "spec.template.spec.containers[0].env", content: { name: SPRING_CLOUD_CONFIG_SERVER_NATIVE_SEARCH_LOCATIONS, value: file:/config-repo/ } }
+      - equal: { path: "spec.template.spec.containers[0].env[0]", value: { name: SPRING_PROFILES_ACTIVE, value: docker } }
+  - it: serves the local configuration repository by default
+    template: templates/services-deployment.yaml
+    documentSelector: { path: metadata.name, value: config-server }
+    asserts:
+      - equal: { path: "spec.template.spec.containers[0].env[0]", value: { name: SPRING_PROFILES_ACTIVE, value: native } }
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: SPRING_CLOUD_CONFIG_SERVER_NATIVE_SEARCH_LOCATIONS, value: file:/config-repo/ } }
+      - contains: { path: "spec.template.spec.containers[0].volumeMounts", content: { name: config-repo, mountPath: /config-repo, readOnly: true } }
+      - contains: { path: "spec.template.spec.volumes", content: { name: config-repo, configMap: { name: petclinic-config-repo } } }
+      - notContains: { path: "spec.template.spec.containers[0].env", content: { name: SPRING_CLOUD_CONFIG_SERVER_GIT_REFRESH_RATE, value: "60" } }
+  - it: packages the local configuration repository in a ConfigMap
+    template: templates/config-repo-configmap.yaml
+    asserts:
+      - equal: { path: metadata.name, value: petclinic-config-repo }
+      - exists: { path: 'data["application.yml"]' }
+      - exists: { path: 'data["customers-service.yml"]' }
+      - matchRegex: { path: 'data["application.yml"]', pattern: "db/postgresql/schema.sql" }
   - it: always runs one pod of the singletons
     template: templates/services-deployment.yaml
     set:
@@ -73,10 +94,11 @@ tests:
       - equal: { path: "spec.template.spec.containers[0].readinessProbe.httpGet", value: { path: /application/default, port: http } }
       - exists: { path: "spec.template.spec.containers[0].livenessProbe.tcpSocket" }
       - exists: { path: "spec.template.spec.containers[0].startupProbe.tcpSocket" }
-      - contains: { path: "spec.template.spec.containers[0].env", content: { name: SPRING_CLOUD_CONFIG_SERVER_GIT_REFRESH_RATE, value: "60" } }
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: SPRING_CLOUD_CONFIG_SERVER_NATIVE_SEARCH_LOCATIONS, value: file:/config-repo/ } }
   - it: uses MySQL with the mysql profile, after config-server and discovery-server
     template: templates/services-deployment.yaml
     set:
+      postgresql.enabled: false
       mysql: { enabled: true, password: p, rootPassword: r }
     asserts:
       - contains: { path: "spec.template.spec.containers[0].env", content: { name: SPRING_PROFILES_ACTIVE, value: "docker,mysql" } }

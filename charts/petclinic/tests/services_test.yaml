@@ -73,19 +73,29 @@ tests:
     template: templates/services-metrics-svc.yaml
     asserts:
       - hasDocuments: { count: 5 }
-  - it: runs one pod of the services of the database with HSQLDB
+  - it: runs one pod of the services of the database without a database server
     template: templates/services-deployment.yaml
     set:
       defaults.replicas: 2
+      postgresql.enabled: false
+      mysql.enabled: false
     asserts:
       - equal: { path: spec.replicas, value: 1 }
         documentSelector: { path: metadata.name, value: vets-service }
       - equal: { path: spec.replicas, value: 2 }
         documentSelector: { path: metadata.name, value: api-gateway }
+  - it: runs several pods of the services of the database with PostgreSQL
+    template: templates/services-deployment.yaml
+    set:
+      defaults.replicas: 2
+    documentSelector: { path: metadata.name, value: vets-service }
+    asserts:
+      - equal: { path: spec.replicas, value: 2 }
   - it: runs several pods of the services of the database with MySQL
     template: templates/services-deployment.yaml
     set:
       defaults.replicas: 2
+      postgresql.enabled: false
       mysql.enabled: true
       mysql.password: a
       mysql.rootPassword: b
