@@ -34,9 +34,13 @@ find_jar() {
 
 # Starts a Spring Boot jar in the background and records its PID in target/<name>.pid.
 start_app() {
-  local module="$1" port="$2" name="$3" jar
+  local module="$1" port="$2" name="$3" jar profiles="${PROFILE_ARG}"
   jar=$(find_jar "${module}")
-  nohup java -jar "${jar}" --server.port="${port}" ${PROFILE_ARG} > "target/${name}.log" 2>&1 &
+  # config-server serves the local configuration repository, with the native profile
+  if [[ "${name}" == "config-server" ]]; then
+    profiles="--spring.profiles.active=native"
+  fi
+  nohup java -jar "${jar}" --server.port="${port}" ${profiles} > "target/${name}.log" 2>&1 &
   echo $! > "target/${name}.pid"
 }
 
