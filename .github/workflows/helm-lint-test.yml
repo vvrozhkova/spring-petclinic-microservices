@@ -89,6 +89,13 @@ jobs:
                   "charts/petclinic/values.yaml (zipkin.image)",
                   values["zipkin"]["image"],
               ),
+              (
+                  "PostgreSQL",
+                  "docker-compose.yml (services.postgres-server.image)",
+                  compose["services"]["postgres-server"]["image"],
+                  "charts/petclinic/values.yaml (postgresql.image)",
+                  values["postgresql"]["image"],
+              ),
           ]
 
           errors = []
