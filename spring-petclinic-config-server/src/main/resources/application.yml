@@ -1,8 +1,12 @@
 server.port: 8888
 spring:
+  # The configuration repository is local by default: the files packaged with the Helm chart
+  profiles:
+    active: native
   cloud:
     config:
       server:
+        # External Git repository, when the `native` profile is not active
         git:
           uri: https://github.com/spring-petclinic/spring-petclinic-microservices-config
           default-label: main
@@ -10,7 +14,6 @@ spring:
           # and throttle remote git fetches to once every 60s (avoids fetching on every 5s healthcheck).
           clone-on-start: true
           refresh-rate: 60
-        # Use the File System Backend to avoid git pulling. Enable "native" profile in the Config Server.
+        # Local configuration repository: charts/petclinic/files/config-repo of this repository
         native:
-          searchLocations: file:///${GIT_REPO}
-
+          searchLocations: file:${GIT_REPO:charts/petclinic/files/config-repo}/
