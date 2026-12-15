@@ -23,7 +23,7 @@ for arg in "$@"; do
   esac
 done
 
-INFRA_SERVICES=(postgres-server grafana-server prometheus-server tracing-server elasticsearch-server logstash-server kibana-server)
+INFRA_SERVICES=(postgres-server redis-server kafka-server grafana-server prometheus-server tracing-server elasticsearch-server logstash-server kibana-server)
 
 APP_MODULES=(config-server discovery-server customers-service visits-service vets-service genai-service api-gateway admin-server)
 
