@@ -34,6 +34,7 @@ tests:
   - it: exposes the Kafka controller port on the Service
     template: templates/kafka-svc.yaml
     asserts:
+      - equal: { path: spec.publishNotReadyAddresses, value: true }
       - contains: { path: "spec.ports", content: { name: controller, port: 9093, targetPort: controller } }
   - it: does not deploy Redis or Kafka with an external host
     set:
