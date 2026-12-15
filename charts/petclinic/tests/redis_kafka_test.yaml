@@ -23,13 +23,18 @@ tests:
       - contains: { path: "spec.template.spec.containers[0].args", content: --save }
       - contains: { path: "spec.template.spec.containers[0].args", content: "" }
       - contains: { path: "spec.template.spec.containers[0].volumeMounts", content: { name: data, mountPath: /data } }
-  - it: runs Kafka in KRaft mode on the port kafka-server exposes
+  - it: runs Kafka in KRaft mode and exposes the controller port
     template: templates/kafka-deployment.yaml
     asserts:
       - equal: { path: spec.template.spec.securityContext.runAsUser, value: 1000 }
       - contains: { path: "spec.template.spec.containers[0].env", content: { name: KAFKA_CONTROLLER_QUORUM_VOTERS, value: 1@kafka-server:9093 } }
       - contains: { path: "spec.template.spec.containers[0].env", content: { name: KAFKA_ADVERTISED_LISTENERS, value: "PLAINTEXT://kafka-server:9092" } }
       - contains: { path: "spec.template.spec.containers[0].volumeMounts", content: { name: data, mountPath: /var/lib/kafka/data } }
+      - contains: { path: "spec.template.spec.containers[0].ports", content: { name: controller, containerPort: 9093 } }
+  - it: exposes the Kafka controller port on the Service
+    template: templates/kafka-svc.yaml
+    asserts:
+      - contains: { path: "spec.ports", content: { name: controller, port: 9093, targetPort: controller } }
   - it: does not deploy Redis or Kafka with an external host
     set:
       redis.host: redis.example.com

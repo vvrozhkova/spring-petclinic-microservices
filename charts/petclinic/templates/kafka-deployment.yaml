@@ -74,6 +74,8 @@ spec:
           ports:
             - name: kafka
               containerPort: {{ .Values.kafka.port }}
+            - name: controller
+              containerPort: 9093
           startupProbe:
             tcpSocket:
               port: kafka
