@@ -22,9 +22,15 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.samples.petclinic.customers.model.*;
+import org.springframework.samples.petclinic.customers.outbox.EventTopics;
+import org.springframework.samples.petclinic.customers.outbox.OutboxService;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.ZoneId;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * @author Juergen Hoeller
@@ -41,10 +47,12 @@ class PetResource {
 
     private final PetRepository petRepository;
     private final OwnerRepository ownerRepository;
+    private final OutboxService outboxService;
 
-    PetResource(PetRepository petRepository, OwnerRepository ownerRepository) {
+    PetResource(PetRepository petRepository, OwnerRepository ownerRepository, OutboxService outboxService) {
         this.petRepository = petRepository;
         this.ownerRepository = ownerRepository;
+        this.outboxService = outboxService;
     }
 
     @GetMapping("/petTypes")
@@ -54,6 +62,7 @@ class PetResource {
 
     @PostMapping("/owners/{ownerId}/pets")
     @ResponseStatus(HttpStatus.CREATED)
+    @Transactional
     public Pet processCreationForm(
         @RequestBody @Valid PetRequest petRequest,
         @PathVariable("ownerId") @Min(1) int ownerId) {
@@ -62,8 +71,19 @@ class PetResource {
             .orElseThrow(() -> new ResourceNotFoundException("Owner " + ownerId + " not found"));
 
         final Pet pet = new Pet();
-        owner.addPet(pet);
-        return save(pet, petRequest);
+        pet.setOwner(owner);
+        Pet saved = save(pet, petRequest);
+        owner.addPet(saved);
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("petId", saved.getId());
+        data.put("ownerId", ownerId);
+        data.put("ownerFirstName", owner.getFirstName());
+        data.put("ownerLastName", owner.getLastName());
+        data.put("name", saved.getName());
+        data.put("birthDate", saved.getBirthDate() == null ? null
+            : saved.getBirthDate().toInstant().atZone(ZoneId.systemDefault()).toLocalDate().toString());
+        outboxService.enqueue(EventTopics.PETS, "Pet", String.valueOf(saved.getId()), "PetCreated", data);
+        return saved;
     }
 
     @PutMapping("/owners/*/pets/{petId}")

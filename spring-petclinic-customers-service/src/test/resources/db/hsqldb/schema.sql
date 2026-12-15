@@ -1,3 +1,4 @@
+DROP TABLE customers_outbox IF EXISTS;
 DROP TABLE pets IF EXISTS;
 DROP TABLE types IF EXISTS;
 DROP TABLE owners IF EXISTS;
@@ -28,3 +29,16 @@ CREATE TABLE pets (
 ALTER TABLE pets ADD CONSTRAINT fk_pets_owners FOREIGN KEY (owner_id) REFERENCES owners (id);
 ALTER TABLE pets ADD CONSTRAINT fk_pets_types FOREIGN KEY (type_id) REFERENCES types (id);
 CREATE INDEX pets_name ON pets (name);
+
+CREATE TABLE customers_outbox (
+  id             BIGINT IDENTITY PRIMARY KEY,
+  event_id       VARCHAR(36) NOT NULL UNIQUE,
+  topic          VARCHAR(100) NOT NULL,
+  aggregate_type VARCHAR(100) NOT NULL,
+  aggregate_id   VARCHAR(100) NOT NULL,
+  event_type     VARCHAR(100) NOT NULL,
+  payload        LONGVARCHAR NOT NULL,
+  created_at     TIMESTAMP WITH TIME ZONE NOT NULL,
+  published_at   TIMESTAMP WITH TIME ZONE
+);
+CREATE INDEX customers_outbox_pending ON customers_outbox (published_at);

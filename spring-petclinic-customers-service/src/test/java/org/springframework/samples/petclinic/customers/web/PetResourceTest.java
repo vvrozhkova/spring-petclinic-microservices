@@ -1,9 +1,11 @@
 package org.springframework.samples.petclinic.customers.web;
 
 import java.time.LocalDate;
+import java.util.Map;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
@@ -12,12 +14,15 @@ import org.springframework.samples.petclinic.customers.model.OwnerRepository;
 import org.springframework.samples.petclinic.customers.model.Pet;
 import org.springframework.samples.petclinic.customers.model.PetRepository;
 import org.springframework.samples.petclinic.customers.model.PetType;
+import org.springframework.samples.petclinic.customers.outbox.EventTopics;
+import org.springframework.samples.petclinic.customers.outbox.OutboxService;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -43,6 +48,9 @@ class PetResourceTest {
 
     @MockitoBean
     OwnerRepository ownerRepository;
+
+    @MockitoBean
+    OutboxService outboxService;
 
     @Test
     void shouldGetAPetInJSonFormat() throws Exception {
@@ -143,6 +151,13 @@ class PetResourceTest {
             .andExpect(status().isCreated())
             .andExpect(jsonPath("$.name").value("New pet"))
             .andExpect(jsonPath("$.type.id").value(6));
+
+        ArgumentCaptor<Map<String, Object>> dataCaptor = ArgumentCaptor.forClass(Map.class);
+        verify(outboxService).enqueue(eq(EventTopics.PETS), eq("Pet"), any(), eq("PetCreated"), dataCaptor.capture());
+        assertThat(dataCaptor.getValue())
+            .containsEntry("name", "New pet")
+            .containsEntry("ownerFirstName", "George")
+            .containsEntry("ownerLastName", "Bush");
     }
 
     private Pet setupPet() {
