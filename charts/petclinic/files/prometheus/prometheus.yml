@@ -10,7 +10,7 @@ scrape_configs:
   - job_name: prometheus
     static_configs:
       - targets: ['localhost:9090']
-{{- range list "apiGateway" "customersService" "visitsService" "vetsService" }}
+{{- range list "apiGateway" "customersService" "visitsService" "appointmentsService" "notificationsService" "vetsService" }}
 {{- if (include "petclinic.service" (dict "root" $ "key" .) | fromYaml).enabled }}
   - job_name: {{ kebabcase . }}
     metrics_path: /actuator/prometheus

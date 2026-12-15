@@ -28,10 +28,12 @@ Kubernetes replaces config-server and discovery-server, which are not deployed:
   without any right on the API of Kubernetes.
 
 ```
-Ingress (optional) ──► api-gateway ──► Services ──► customers, visits, vets, genai (optional)
+Ingress (optional) ──► api-gateway ──► Services ──► customers, visits, appointments, notifications, vets, genai (optional)
                                                             │
                          admin-server ◄── each pod registers itself
                          ConfigMaps ──► /config/ of each pod
+                         PostgreSQL ◄── services + transactional outboxes ──► Kafka ──► notifications-service
+                         Redis ◄── appointments-service (slot holds, schedule cache), notifications-service (dedupe, feed, reminders)
 ```
 
 ### `spring-cloud` mode
@@ -42,11 +44,13 @@ repository, by default the local `files/config-repo/` of the chart (or a Git rep
 in `configRepository.uri`).
 
 ```
-Ingress (optional) ──► api-gateway ──► customers, visits, vets, genai (optional)
+Ingress (optional) ──► api-gateway ──► customers, visits, appointments, notifications, vets, genai (optional)
                             │                      │
                             └──────────┬───────────┘
                          discovery-server (Eureka) ◄── admin-server
                          config-server ──► configuration repository (files/config-repo/)
+                         PostgreSQL ◄── services + transactional outboxes ──► Kafka ──► notifications-service
+                         Redis ◄── appointments-service (slot holds, schedule cache), notifications-service (dedupe, feed, reminders)
 ```
 
 ```yaml
@@ -57,9 +61,11 @@ mode: spring-cloud
 
 | Container of `docker-compose.yml` | In the chart |
 |---|---|
-| customers, visits, vets, api-gateway, admin-server | Deployed |
+| customers, visits, appointments, notifications, vets, api-gateway, admin-server | Deployed |
 | config-server, discovery-server | Deployed in the `spring-cloud` mode only |
 | genai-service | `services.genaiService.enabled` (it needs an OpenAI key) |
+| redis-server | `redis.enabled`, deployed by the chart unless `redis.host` points to an existing server; required by appointments-service and notifications-service |
+| kafka-server | `kafka.enabled`, deployed by the chart unless `kafka.host` points to an existing broker; required by notifications-service |
 | tracing-server | `zipkin.enabled` |
 | prometheus-server | `prometheus.enabled`, scraping every pod through the headless Services `<name>-metrics` |
 | grafana-server | `grafana.enabled`, with `prometheus.enabled` |
@@ -67,6 +73,18 @@ mode: spring-cloud
 
 MySQL is not in `docker-compose.yml`, but PetClinic supports it: see `mysql.enabled`. The
 `postgres-server` of `docker-compose.yml` is the PostgreSQL that the chart deploys by default.
+
+`customers-service`, `visits-service` and `appointments-service` write their business events
+(`OwnerCreated`, `PetCreated`, `VisitCreated`, `AppointmentBooked`, `AppointmentCancelled`) to
+transactional outbox tables in the database of the service; a scheduled publisher sends them to
+Kafka (`petclinic.owners`, `petclinic.pets`, `petclinic.visits`, `petclinic.appointments`).
+`notifications-service` consumes them with at-least-once delivery and deduplicates by event id
+in Redis, where it also keeps the notification feed, unread counter, delayed reminders and send
+rate limits. `appointments-service` uses Redis for short-lived slot holds and distributed slot
+locks (`SET NX PX`) and for the schedule cache; its durable appointments stay in PostgreSQL (or
+MySQL). Redis is ephemeral and reconstructible: both components run without persistence. With
+`kafka.enabled=false`, notifications-service cannot be enabled and the outbox publishers of the
+other services are disabled (`PETCLINIC_OUTBOX_ENABLED=false`).
 
 With `elk.enabled`, the services send their logs to `logstash-server:5000`; Logstash writes them to
 the daily indices `petclinic-logs-YYYY.MM.dd` of Elasticsearch, with a `service` field, and Kibana
@@ -223,6 +241,11 @@ kubectl get pv | grep petclinic/data-   # with Retain: kubectl delete pv <name>
   StatefulSet, without replication: the data of the services survives the restart of their
   pods, not the loss of the node of the database. Set `postgresql.host` (or `mysql.host`)
   to an existing, replicated server.
+- **Redis and Kafka without persistence.** The chart deploys one Redis pod and one Kafka
+  (KRaft) pod, with `emptyDir` volumes: holds, caches and notifications in Redis are lost when
+  Redis restarts, and the topics are recreated by the services (the events waiting in the
+  outboxes are published again). Set `redis.host` and `kafka.host` to existing, replicated
+  servers for production. Kafka replication factors are 1, suited to a single pod.
 - **One pod of admin-server** (and of config-server and discovery-server in the
   `spring-cloud` mode), whatever `replicas`. The chart does not cluster them, nor the
   database: the other services only survive the loss of a node with `replicas` of 2 or more.
@@ -261,6 +284,10 @@ PostgreSQL does not accept connections: postgres-0 is still starting, or `postgr
 **A service stays in `Init`, its container `wait-for-mysql` repeats `waiting for <host>:<port>`.**
 MySQL does not accept connections: mysql-0 is still starting, or `mysql.host` and
 `mysql.port` do not reach the external server.
+
+**A service stays in `Init`, its container `wait-for-redis` or `wait-for-kafka` repeats
+`waiting for <host>:<port>`.** Redis or Kafka does not accept connections: its pod is still
+starting, or `redis.host`/`kafka.host` and their ports do not reach the external server.
 
 **A service in `CrashLoopBackOff` with MySQL.** Once the port of MySQL is open, the
 services connect at once and stop on an error, which their logs give, e.g. a wrong password:

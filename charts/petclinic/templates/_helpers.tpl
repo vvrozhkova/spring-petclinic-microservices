@@ -29,6 +29,8 @@ configServer: { port: 8888, waitFor: [], actuator: false, singleton: true, sprin
 discoveryServer: { port: 8761, waitFor: [configServer], singleton: true, springCloud: true }
 customersService: { port: 8081, database: true }
 visitsService: { port: 8082, database: true }
+appointmentsService: { port: 8085, database: true }
+notificationsService: { port: 8086 }
 vetsService: { port: 8083, database: true }
 genaiService: { port: 8084 }
 apiGateway: { port: 8080 }
@@ -101,6 +103,15 @@ Usage: include "petclinic.validate" (dict "root" $ "key" "vetsService" "service"
 {{- if and .service.actuator (eq (int .service.port) (int .root.Values.managementPort)) -}}
 {{- fail (printf "managementPort %v is the port of services.%s: choose another one" .root.Values.managementPort .key) -}}
 {{- end -}}
+{{- if and (eq .key "appointmentsService") (not .root.Values.redis.enabled) -}}
+{{- fail "services.appointmentsService.enabled requires redis.enabled: its slot holds and schedule cache are in Redis" -}}
+{{- end -}}
+{{- if and (eq .key "notificationsService") (not .root.Values.redis.enabled) -}}
+{{- fail "services.notificationsService.enabled requires redis.enabled: its notifications and reminders are in Redis" -}}
+{{- end -}}
+{{- if and (eq .key "notificationsService") (not .root.Values.kafka.enabled) -}}
+{{- fail "services.notificationsService.enabled requires kafka.enabled: it consumes the events of Kafka" -}}
+{{- end -}}
 {{- end -}}
 
 {{/* "true" when the chart deploys MySQL itself. */}}
@@ -123,6 +134,16 @@ Usage: include "petclinic.validate" (dict "root" $ "key" "vetsService" "service"
 
 {{- define "petclinic.genai.secretName" -}}
 {{- default "petclinic-genai" .Values.genai.existingSecret -}}
+{{- end -}}
+
+{{/* "true" when the chart deploys Redis itself. */}}
+{{- define "petclinic.redis.deployed" -}}
+{{- if and .Values.redis.enabled (not .Values.redis.host) -}}true{{- end -}}
+{{- end -}}
+
+{{/* "true" when the chart deploys Kafka itself. */}}
+{{- define "petclinic.kafka.deployed" -}}
+{{- if and .Values.kafka.enabled (not .Values.kafka.host) -}}true{{- end -}}
 {{- end -}}
 
 {{/*

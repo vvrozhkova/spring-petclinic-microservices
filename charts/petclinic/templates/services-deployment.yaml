@@ -27,6 +27,10 @@ config-server and discovery-server */}}
 {{- if and $mysql (eq $key "visitsService") }}
 {{- $waitFor = append $waitFor "customersService" }}
 {{- end }}
+{{- $usesRedis := or (eq $key "appointmentsService") (eq $key "notificationsService") }}
+{{- $usesKafka := or (eq $key "customersService") (eq $key "visitsService") (eq $key "appointmentsService") (eq $key "notificationsService") }}
+{{- $waitRedis := and $usesRedis $.Values.redis.enabled }}
+{{- $waitKafka := and $usesKafka $.Values.kafka.enabled }}
 {{- include "petclinic.validate" (dict "root" $ "key" $key "service" $service "waitFor" $waitFor) }}
 ---
 apiVersion: apps/v1
@@ -60,7 +64,7 @@ spec:
       securityContext:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-      {{- if or $waitFor $mysql $postgres }}
+      {{- if or $waitFor $mysql $postgres $waitRedis $waitKafka }}
       initContainers:
         {{- range $waitFor }}
         - name: wait-for-{{ kebabcase . }}
@@ -107,6 +111,42 @@ spec:
         # its volume. curl does not speak the PostgreSQL protocol, but only fails to
         # connect with the codes 6 (unknown host), 7 (refused) and 28 (timeout).
         - name: wait-for-postgres
+          image: {{ $image | quote }}
+          {{- with $.Values.image.pullPolicy }}
+          imagePullPolicy: {{ . | quote }}
+          {{- end }}
+          command:
+            - sh
+            - -c
+            - until curl -s -m 5 -o /dev/null http://{{ $address }}; rc=$?; [ $rc -ne 6 ] && [ $rc -ne 7 ] && [ $rc -ne 28 ]; do echo waiting for {{ $address }}; sleep 2; done
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+        {{- end }}
+        {{- if $waitRedis }}
+        {{- $address := printf "%s:%v" (default "redis-server" $.Values.redis.host) $.Values.redis.port }}
+        - name: wait-for-redis
+          image: {{ $image | quote }}
+          {{- with $.Values.image.pullPolicy }}
+          imagePullPolicy: {{ . | quote }}
+          {{- end }}
+          command:
+            - sh
+            - -c
+            - until curl -s -m 5 -o /dev/null http://{{ $address }}; rc=$?; [ $rc -ne 6 ] && [ $rc -ne 7 ] && [ $rc -ne 28 ]; do echo waiting for {{ $address }}; sleep 2; done
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+        {{- end }}
+        {{- if $waitKafka }}
+        {{- $address := printf "%s:%v" (default "kafka-server" $.Values.kafka.host) $.Values.kafka.port }}
+        - name: wait-for-kafka
           image: {{ $image | quote }}
           {{- with $.Values.image.pullPolicy }}
           imagePullPolicy: {{ . | quote }}
@@ -209,6 +249,20 @@ spec:
             # port, both would create its server and the service would not start.
             - name: SPRING_AUTOCONFIGURE_EXCLUDE
               value: org.springframework.boot.tomcat.autoconfigure.actuate.web.server.TomcatReactiveManagementContextAutoConfiguration
+            {{- end }}
+            {{- if $usesRedis }}
+            - name: REDIS_HOST
+              value: {{ default "redis-server" $.Values.redis.host | quote }}
+            - name: REDIS_PORT
+              value: {{ $.Values.redis.port | quote }}
+            {{- end }}
+            {{- if $usesKafka }}
+            - name: KAFKA_BOOTSTRAP_SERVERS
+              value: {{ printf "%s:%v" (default "kafka-server" $.Values.kafka.host) $.Values.kafka.port | quote }}
+            {{- if not $.Values.kafka.enabled }}
+            - name: PETCLINIC_OUTBOX_ENABLED
+              value: "false"
+            {{- end }}
             {{- end }}
             {{- with $service.env }}
             {{- toYaml . | nindent 12 }}

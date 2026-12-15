@@ -81,6 +81,8 @@ services:
   discoveryServer: {}
   customersService: {}
   visitsService: {}
+  appointmentsService: {}
+  notificationsService: {}
   vetsService: {}
   genaiService:
     # Requires an OpenAI key, see `genai`
@@ -165,6 +167,46 @@ mysql:
     # mysql.persistence.storageClassName -- Storage class of the volume. Defaults to the one
     # of the cluster.
     storageClassName: ""
+
+redis:
+  # redis.enabled -- Whether the services use Redis. It holds ephemeral shared state
+  # (appointment slot holds, schedule cache, notification dedupe and reminders). The chart
+  # deploys it, unless `redis.host` points to an existing server.
+  enabled: true
+  # redis.host -- Host of an existing Redis server. When empty, the chart deploys Redis
+  # (one pod, without persistence: the state is reconstructible).
+  host: ""
+  # redis.port -- Port of the Redis server.
+  port: 6379
+  # redis.image -- Image of the Redis deployed by the chart.
+  image: docker.io/library/redis:7.4-alpine
+  # redis.resources -- Resources of the Redis deployed by the chart.
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 128Mi
+
+kafka:
+  # kafka.enabled -- Whether the services use Kafka. It carries the reliable business events
+  # (owner, pet, visit, appointment) from the transactional outboxes to notifications-service.
+  # The chart deploys it, unless `kafka.host` points to an existing broker.
+  enabled: true
+  # kafka.host -- Host of an existing Kafka broker. When empty, the chart deploys Kafka (one
+  # KRaft pod, without persistence: the topics are recreated and the events are in the outboxes).
+  host: ""
+  # kafka.port -- Port of the Kafka broker.
+  port: 9092
+  # kafka.image -- Image of the Kafka deployed by the chart.
+  image: docker.io/apache/kafka:4.0.0
+  # kafka.resources -- Resources of the Kafka deployed by the chart.
+  resources:
+    requests:
+      cpu: 200m
+      memory: 512Mi
+    limits:
+      memory: 512Mi
 
 zipkin:
   # zipkin.enabled -- Whether Zipkin (tracing-server) is deployed. Otherwise, tracing is

@@ -1,0 +1,16 @@
+{{- if include "petclinic.redis.deployed" . }}
+{{- $ctx := dict "root" . "name" "redis-server" }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis-server
+  labels:
+    {{- include "petclinic.labels" $ctx | nindent 4 }}
+spec:
+  selector:
+    {{- include "petclinic.selectorLabels" $ctx | nindent 4 }}
+  ports:
+    - name: redis
+      port: {{ .Values.redis.port }}
+      targetPort: redis
+{{- end }}
