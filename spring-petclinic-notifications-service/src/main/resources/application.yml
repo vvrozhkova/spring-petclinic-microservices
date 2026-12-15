@@ -1,0 +1,58 @@
+---
+spring:
+  config:
+    activate:
+      on-profile: "!kubernetes"
+    import: optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888/}
+---
+spring:
+  config:
+    activate:
+      on-profile: docker
+    import: configserver:http://config-server:8888
+---
+spring:
+  application:
+    name: notifications-service
+  boot:
+    admin:
+      client:
+        enabled: false
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: ${KAFKA_CONSUMER_GROUP_ID:petclinic-notifications}
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    listener:
+      ack-mode: record
+      auto-startup: ${KAFKA_LISTENER_AUTO_STARTUP:true}
+petclinic:
+  notifications:
+    dedupe-ttl-hours: ${NOTIFICATIONS_DEDUPE_TTL_HOURS:24}
+    max-items: ${NOTIFICATIONS_MAX_ITEMS:200}
+    rate-limit-per-minute: ${NOTIFICATIONS_RATE_LIMIT_PER_MINUTE:60}
+    reminder-lead-minutes: ${NOTIFICATIONS_REMINDER_LEAD_MINUTES:30}
+    reminder-poll-interval-ms: ${NOTIFICATIONS_REMINDER_POLL_INTERVAL_MS:5000}
+---
+spring:
+  config:
+    activate:
+      on-profile: kubernetes
+    import: optional:file:/config/application.yml,optional:file:/config/${spring.application.name}.yml
+  cloud:
+    config:
+      enabled: false
+  boot:
+    admin:
+      client:
+        enabled: true
+        auto-deregistration: true
+eureka:
+  client:
+    enabled: false
