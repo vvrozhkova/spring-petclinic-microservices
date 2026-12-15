@@ -6,7 +6,7 @@ tests:
   - it: generates the shared configuration and one per service
     template: templates/services-configmap.yaml
     asserts:
-      - hasDocuments: { count: 6 }
+      - hasDocuments: { count: 8 }
       - exists: { path: 'data["application.yml"]' }
         documentIndex: 0
       - exists: { path: 'data["vets-service.yml"]' }
@@ -72,6 +72,8 @@ tests:
       - matchRegex: { path: 'data["api-gateway.yml"]', pattern: "customers-service:\\n\\s+- uri: http://customers-service:8081" }
       - matchRegex: { path: 'data["api-gateway.yml"]', pattern: "visits-service:\\n\\s+- uri: http://visits-service:8082" }
       - matchRegex: { path: 'data["api-gateway.yml"]', pattern: "vets-service:\\n\\s+- uri: http://vets-service:8083" }
+      - matchRegex: { path: 'data["api-gateway.yml"]', pattern: "appointments-service:\\n\\s+- uri: http://appointments-service:8085" }
+      - matchRegex: { path: 'data["api-gateway.yml"]', pattern: "notifications-service:\\n\\s+- uri: http://notifications-service:8086" }
       - notMatchRegex: { path: 'data["api-gateway.yml"]', pattern: "genai-service" }
   - it: lets genai-service find customers-service and vets-service
     template: templates/services-configmap.yaml

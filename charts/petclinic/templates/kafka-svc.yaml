@@ -1,0 +1,21 @@
+{{- if include "petclinic.kafka.deployed" . }}
+{{- $ctx := dict "root" . "name" "kafka-server" }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: kafka-server
+  labels:
+    {{- include "petclinic.labels" $ctx | nindent 4 }}
+spec:
+  # The broker dials its controller through this Service before it becomes ready.
+  publishNotReadyAddresses: true
+  selector:
+    {{- include "petclinic.selectorLabels" $ctx | nindent 4 }}
+  ports:
+    - name: kafka
+      port: {{ .Values.kafka.port }}
+      targetPort: kafka
+    - name: controller
+      port: 9093
+      targetPort: controller
+{{- end }}

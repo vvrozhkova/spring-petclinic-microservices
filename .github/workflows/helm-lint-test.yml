@@ -100,6 +100,20 @@ jobs:
                   values["postgresql"]["image"],
               ),
               (
+                  "Redis",
+                  "docker-compose.yml (services.redis-server.image)",
+                  compose["services"]["redis-server"]["image"],
+                  "charts/petclinic/values.yaml (redis.image)",
+                  values["redis"]["image"],
+              ),
+              (
+                  "Kafka",
+                  "docker-compose.yml (services.kafka-server.image)",
+                  compose["services"]["kafka-server"]["image"],
+                  "charts/petclinic/values.yaml (kafka.image)",
+                  values["kafka"]["image"],
+              ),
+              (
                   "Elasticsearch",
                   "docker-compose.yml (services.elasticsearch-server.image)",
                   compose["services"]["elasticsearch-server"]["image"],

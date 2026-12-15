@@ -28,10 +28,12 @@ Kubernetes replaces config-server and discovery-server, which are not deployed:
   without any right on the API of Kubernetes.
 
 ```
-Ingress (optional) ──► api-gateway ──► Services ──► customers, visits, vets, genai (optional)
+Ingress (optional) ──► api-gateway ──► Services ──► customers, visits, appointments, notifications, vets, genai (optional)
                                                             │
                          admin-server ◄── each pod registers itself
                          ConfigMaps ──► /config/ of each pod
+                         PostgreSQL ◄── services + transactional outboxes ──► Kafka ──► notifications-service
+                         Redis ◄── appointments-service (slot holds, schedule cache), notifications-service (dedupe, feed, reminders)
 ```
 
 ### `spring-cloud` mode
@@ -42,11 +44,13 @@ repository, by default the local `files/config-repo/` of the chart (or a Git rep
 in `configRepository.uri`).
 
 ```
-Ingress (optional) ──► api-gateway ──► customers, visits, vets, genai (optional)
+Ingress (optional) ──► api-gateway ──► customers, visits, appointments, notifications, vets, genai (optional)
                             │                      │
                             └──────────┬───────────┘
                          discovery-server (Eureka) ◄── admin-server
                          config-server ──► configuration repository (files/config-repo/)
+                         PostgreSQL ◄── services + transactional outboxes ──► Kafka ──► notifications-service
+                         Redis ◄── appointments-service (slot holds, schedule cache), notifications-service (dedupe, feed, reminders)
 ```
 
 ```yaml
@@ -57,9 +61,11 @@ mode: spring-cloud
 
 | Container of `docker-compose.yml` | In the chart |
 |---|---|
-| customers, visits, vets, api-gateway, admin-server | Deployed |
+| customers, visits, appointments, notifications, vets, api-gateway, admin-server | Deployed |
 | config-server, discovery-server | Deployed in the `spring-cloud` mode only |
 | genai-service | `services.genaiService.enabled` (it needs an OpenAI key) |
+| redis-server | `redis.enabled`, deployed by the chart unless `redis.host` points to an existing server; required by appointments-service and notifications-service |
+| kafka-server | `kafka.enabled`, deployed by the chart unless `kafka.host` points to an existing broker; required by notifications-service |
 | tracing-server | `zipkin.enabled` |
 | prometheus-server | `prometheus.enabled`, scraping every pod through the headless Services `<name>-metrics` |
 | grafana-server | `grafana.enabled`, with `prometheus.enabled` |
@@ -67,6 +73,18 @@ mode: spring-cloud
 
 MySQL is not in `docker-compose.yml`, but PetClinic supports it: see `mysql.enabled`. The
 `postgres-server` of `docker-compose.yml` is the PostgreSQL that the chart deploys by default.
+
+`customers-service`, `visits-service` and `appointments-service` write their business events
+(`OwnerCreated`, `PetCreated`, `VisitCreated`, `AppointmentBooked`, `AppointmentCancelled`) to
+transactional outbox tables in the database of the service; a scheduled publisher sends them to
+Kafka (`petclinic.owners`, `petclinic.pets`, `petclinic.visits`, `petclinic.appointments`).
+`notifications-service` consumes them with at-least-once delivery and deduplicates by event id
+in Redis, where it also keeps the notification feed, unread counter, delayed reminders and send
+rate limits. `appointments-service` uses Redis for short-lived slot holds and distributed slot
+locks (`SET NX PX`) and for the schedule cache; its durable appointments stay in PostgreSQL (or
+MySQL). Redis is ephemeral and reconstructible: both components run without persistence. With
+`kafka.enabled=false`, notifications-service cannot be enabled and the outbox publishers of the
+other services are disabled (`PETCLINIC_OUTBOX_ENABLED=false`).
 
 With `elk.enabled`, the services send their logs to `logstash-server:5000`; Logstash writes them to
 the daily indices `petclinic-logs-YYYY.MM.dd` of Elasticsearch, with a `service` field, and Kibana
@@ -223,6 +241,11 @@ kubectl get pv | grep petclinic/data-   # with Retain: kubectl delete pv <name>
   StatefulSet, without replication: the data of the services survives the restart of their
   pods, not the loss of the node of the database. Set `postgresql.host` (or `mysql.host`)
   to an existing, replicated server.
+- **Redis and Kafka without persistence.** The chart deploys one Redis pod and one Kafka
+  (KRaft) pod, with `emptyDir` volumes: holds, caches and notifications in Redis are lost when
+  Redis restarts, and the topics are recreated by the services (the events waiting in the
+  outboxes are published again). Set `redis.host` and `kafka.host` to existing, replicated
+  servers for production. Kafka replication factors are 1, suited to a single pod.
 - **One pod of admin-server** (and of config-server and discovery-server in the
   `spring-cloud` mode), whatever `replicas`. The chart does not cluster them, nor the
   database: the other services only survive the loss of a node with `replicas` of 2 or more.
@@ -261,6 +284,10 @@ PostgreSQL does not accept connections: postgres-0 is still starting, or `postgr
 **A service stays in `Init`, its container `wait-for-mysql` repeats `waiting for <host>:<port>`.**
 MySQL does not accept connections: mysql-0 is still starting, or `mysql.host` and
 `mysql.port` do not reach the external server.
+
+**A service stays in `Init`, its container `wait-for-redis` or `wait-for-kafka` repeats
+`waiting for <host>:<port>`.** Redis or Kafka does not accept connections: its pod is still
+starting, or `redis.host`/`kafka.host` and their ports do not reach the external server.
 
 **A service in `CrashLoopBackOff` with MySQL.** Once the port of MySQL is open, the
 services connect at once and stop on an error, which their logs give, e.g. a wrong password:
@@ -316,6 +343,11 @@ mysql:
 | ingress.enabled | bool | `false` | Whether the application (the api-gateway service) is exposed by an Ingress. |
 | ingress.host | string | `"petclinic.local"` | Host name of the application. |
 | ingress.tlsSecretName | string | `""` | Secret of the TLS certificate. HTTP only when empty. |
+| kafka.enabled | bool | `true` | Whether the services use Kafka. It carries the reliable business events (owner, pet, visit, appointment) from the transactional outboxes to notifications-service. The chart deploys it, unless `kafka.host` points to an existing broker. |
+| kafka.host | string | `""` | Host of an existing Kafka broker. When empty, the chart deploys Kafka (one KRaft pod, without persistence: the topics are recreated and the events are in the outboxes). |
+| kafka.image | string | `"docker.io/apache/kafka:4.0.0"` | Image of the Kafka deployed by the chart. |
+| kafka.port | int | `9092` | Port of the Kafka broker. |
+| kafka.resources | object | `{"limits":{"memory":"512Mi"},"requests":{"cpu":"200m","memory":"512Mi"}}` | Resources of the Kafka deployed by the chart. |
 | managementPort | int | `8090` | Port of the actuators. It differs from the ports of the services: the gateway would otherwise expose them (environment, heap dump...) to its users. It is only in the headless Services `<name>-metrics`, scraped by Prometheus, never opened outside the cluster. |
 | mode | string | `"kubernetes-native"` | Architecture deployed. `kubernetes-native`: Kubernetes replaces config-server and discovery-server, which are not deployed. The configuration is in ConfigMaps generated by the chart, and the services find each other through the Services of Kubernetes. `spring-cloud`: the architecture of docker-compose.yml, with config-server, which reads the configuration repository, and Eureka. Both use the same images. |
 | mysql.enabled | bool | `false` | Whether MySQL is used instead of PostgreSQL, deployed by the chart or external (`mysql.host`). It is mutually exclusive with `postgresql.enabled`. |
@@ -344,7 +376,12 @@ mysql:
 | prometheus.enabled | bool | `false` | Whether Prometheus (prometheus-server) is deployed, without persistence. |
 | prometheus.image | string | `"docker.io/prom/prometheus:v3.16.0"` | Image of Prometheus. |
 | prometheus.resources | object | `{"limits":{"memory":"256Mi"},"requests":{"cpu":"50m","memory":"256Mi"}}` | Resources of Prometheus. |
-| services | object | `{"adminServer":{},"apiGateway":{},"configServer":{},"customersService":{},"discoveryServer":{},"genaiService":{"enabled":false},"vetsService":{},"visitsService":{}}` | The services of docker-compose.yml, in camelCase: `vetsService` deploys vets-service. Their ports and dependencies are set by the images: they are not values. configServer and discoveryServer are only deployed in the `spring-cloud` mode. |
+| redis.enabled | bool | `true` | Whether the services use Redis. It holds ephemeral shared state (appointment slot holds, schedule cache, notification dedupe and reminders). The chart deploys it, unless `redis.host` points to an existing server. |
+| redis.host | string | `""` | Host of an existing Redis server. When empty, the chart deploys Redis (one pod, without persistence: the state is reconstructible). |
+| redis.image | string | `"docker.io/library/redis:7.4-alpine"` | Image of the Redis deployed by the chart. |
+| redis.port | int | `6379` | Port of the Redis server. |
+| redis.resources | object | `{"limits":{"memory":"128Mi"},"requests":{"cpu":"50m","memory":"128Mi"}}` | Resources of the Redis deployed by the chart. |
+| services | object | `{"adminServer":{},"apiGateway":{},"appointmentsService":{},"configServer":{},"customersService":{},"discoveryServer":{},"genaiService":{"enabled":false},"notificationsService":{},"vetsService":{},"visitsService":{}}` | The services of docker-compose.yml, in camelCase: `vetsService` deploys vets-service. Their ports and dependencies are set by the images: they are not values. configServer and discoveryServer are only deployed in the `spring-cloud` mode. |
 | test.image | string | `"docker.io/curlimages/curl:8.17.0"` | Image used by `helm test`. |
 | zipkin.enabled | bool | `false` | Whether Zipkin (tracing-server) is deployed. Otherwise, tracing is disabled. |
 | zipkin.image | string | `"docker.io/openzipkin/zipkin:3.6.1"` | Image of Zipkin. |

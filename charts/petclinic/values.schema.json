@@ -112,6 +112,12 @@
         "visitsService": {
           "$ref": "#/definitions/service"
         },
+        "appointmentsService": {
+          "$ref": "#/definitions/service"
+        },
+        "notificationsService": {
+          "$ref": "#/definitions/service"
+        },
         "vetsService": {
           "$ref": "#/definitions/service"
         },
@@ -130,6 +136,8 @@
         "discoveryServer",
         "customersService",
         "visitsService",
+        "appointmentsService",
+        "notificationsService",
         "vetsService",
         "genaiService",
         "apiGateway",
@@ -248,6 +256,54 @@
               "type": "string"
             }
           }
+        }
+      }
+    },
+    "redis": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "host": {
+          "type": "string"
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "image": {
+          "type": "string",
+          "minLength": 1
+        },
+        "resources": {
+          "type": "object"
+        }
+      }
+    },
+    "kafka": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "host": {
+          "type": "string"
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "image": {
+          "type": "string",
+          "minLength": 1
+        },
+        "resources": {
+          "type": "object"
         }
       }
     },

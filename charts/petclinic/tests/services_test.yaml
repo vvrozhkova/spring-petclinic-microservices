@@ -7,7 +7,7 @@ tests:
   - it: deploys the services of docker-compose.yml, without config-server, discovery-server and genai-service
     templates: [templates/services-deployment.yaml, templates/services-svc.yaml]
     asserts:
-      - hasDocuments: { count: 5 }
+      - hasDocuments: { count: 7 }
       - notEqual: { path: metadata.name, value: config-server }
       - notEqual: { path: metadata.name, value: discovery-server }
   - it: uses the latest image, like docker-compose.yml, and the kubernetes profile
@@ -47,14 +47,14 @@ tests:
     set:
       services.adminServer.enabled: false
     asserts:
-      - hasDocuments: { count: 4 }
+      - hasDocuments: { count: 6 }
   - it: never deploys config-server and discovery-server, even enabled
     template: templates/services-deployment.yaml
     set:
       services.configServer.enabled: true
       services.discoveryServer.enabled: true
     asserts:
-      - hasDocuments: { count: 5 }
+      - hasDocuments: { count: 7 }
   - it: keeps the actuators out of the Services of the traffic
     template: templates/services-svc.yaml
     asserts:
@@ -72,7 +72,7 @@ tests:
   - it: has a metrics Service for each service with actuators
     template: templates/services-metrics-svc.yaml
     asserts:
-      - hasDocuments: { count: 5 }
+      - hasDocuments: { count: 7 }
   - it: runs one pod of the services of the database without a database server
     template: templates/services-deployment.yaml
     set:
