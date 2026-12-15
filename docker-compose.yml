@@ -8,7 +8,7 @@ services:
           memory: 512M
     environment:
       # Serves the local configuration repository, without GitHub
-      SPRING_PROFILES_ACTIVE: native
+      SPRING_PROFILES_ACTIVE: native,elk
       SPRING_CLOUD_CONFIG_SERVER_NATIVE_SEARCH_LOCATIONS: file:/config-repo/
     volumes:
       - ./charts/petclinic/files/config-repo:/config-repo:ro
@@ -28,6 +28,8 @@ services:
       resources:
         limits:
           memory: 512M
+    environment:
+      - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-docker,elk}
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8761/actuator/health"]
       interval: 5s
@@ -69,7 +71,7 @@ services:
         limits:
           memory: 512M
     environment:
-      - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-docker}
+      - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-docker,elk}
       - POSTGRES_HOST=${POSTGRES_HOST:-postgres-server}
       - POSTGRES_PORT=${POSTGRES_PORT:-5432}
       - POSTGRES_DB=${POSTGRES_DB:-petclinic}
@@ -98,7 +100,7 @@ services:
         limits:
           memory: 512M
     environment:
-      - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-docker}
+      - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-docker,elk}
       - POSTGRES_HOST=${POSTGRES_HOST:-postgres-server}
       - POSTGRES_PORT=${POSTGRES_PORT:-5432}
       - POSTGRES_DB=${POSTGRES_DB:-petclinic}
@@ -127,7 +129,7 @@ services:
         limits:
           memory: 512M
     environment:
-      - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-docker}
+      - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-docker,elk}
       - POSTGRES_HOST=${POSTGRES_HOST:-postgres-server}
       - POSTGRES_PORT=${POSTGRES_PORT:-5432}
       - POSTGRES_DB=${POSTGRES_DB:-petclinic}
@@ -153,6 +155,7 @@ services:
     image: springcommunity/spring-petclinic-genai-service
     container_name: genai-service
     environment:
+      - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-docker,elk}
       - OPENAI_API_KEY=${OPENAI_API_KEY}
       - AZURE_OPENAI_KEY=${AZURE_OPENAI_KEY}
       - AZURE_OPENAI_ENDPOINT=${AZURE_OPENAI_ENDPOINT}
@@ -176,6 +179,8 @@ services:
       resources:
         limits:
           memory: 512M
+    environment:
+      - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-docker,elk}
     depends_on:
       config-server:
         condition: service_healthy
@@ -201,6 +206,8 @@ services:
       resources:
         limits:
           memory: 512M
+    environment:
+      - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-docker,elk}
     depends_on:
       config-server:
         condition: service_healthy
@@ -231,5 +238,76 @@ services:
     ports:
     - 9091:9090
 
+  ## Elasticsearch / Logstash / Kibana
+
+  elasticsearch-server:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.12.0
+    container_name: elasticsearch-server
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - xpack.security.enrollment.enabled=false
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS 'http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s' || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+      start_period: 30s
+    ports:
+    - 9200:9200
+    volumes:
+    - elasticsearch-data:/usr/share/elasticsearch/data
+
+  logstash-server:
+    image: docker.elastic.co/logstash/logstash:8.12.0
+    container_name: logstash-server
+    deploy:
+      resources:
+        limits:
+          memory: 768M
+    environment:
+      - LS_JAVA_OPTS=-Xms256m -Xmx256m
+    volumes:
+    - ./docker/logstash/pipeline:/usr/share/logstash/pipeline:ro
+    depends_on:
+      elasticsearch-server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:9600/_node/stats > /dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    ports:
+    - 5000:5000
+
+  kibana-server:
+    image: docker.elastic.co/kibana/kibana:8.12.0
+    container_name: kibana-server
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch-server:9200
+      - XPACK_SECURITY_ENABLED=false
+    depends_on:
+      elasticsearch-server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:5601/api/status > /dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    ports:
+    - 5601:5601
+
 volumes:
   postgres-data:
+  elasticsearch-data:

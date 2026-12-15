@@ -6,6 +6,7 @@ on:
       - charts/**
       - docker/grafana/**
       - docker/prometheus/**
+      - docker/logstash/**
       - docker-compose.yml
       - .github/workflows/helm-lint-test.yml
 
@@ -38,6 +39,8 @@ jobs:
           diff docker/grafana/dashboards/grafana-petclinic-dashboard.json charts/petclinic/files/grafana/grafana-petclinic-dashboard.json
           diff docker/grafana/provisioning/dashboards/all.yml charts/petclinic/files/grafana/dashboards.yml
           diff docker/grafana/provisioning/datasources/all.yml charts/petclinic/files/grafana/datasources.yml
+      - name: Logstash pipeline identical to docker/logstash
+        run: diff docker/logstash/pipeline/logstash.conf charts/petclinic/files/logstash/logstash.conf
       - name: Third-party image versions aligned with Docker Compose
         # Uses PyYAML from the chart-testing-action virtualenv.
         run: |
@@ -95,6 +98,27 @@ jobs:
                   compose["services"]["postgres-server"]["image"],
                   "charts/petclinic/values.yaml (postgresql.image)",
                   values["postgresql"]["image"],
+              ),
+              (
+                  "Elasticsearch",
+                  "docker-compose.yml (services.elasticsearch-server.image)",
+                  compose["services"]["elasticsearch-server"]["image"],
+                  "charts/petclinic/values.yaml (elk.elasticsearch.image)",
+                  values["elk"]["elasticsearch"]["image"],
+              ),
+              (
+                  "Logstash",
+                  "docker-compose.yml (services.logstash-server.image)",
+                  compose["services"]["logstash-server"]["image"],
+                  "charts/petclinic/values.yaml (elk.logstash.image)",
+                  values["elk"]["logstash"]["image"],
+              ),
+              (
+                  "Kibana",
+                  "docker-compose.yml (services.kibana-server.image)",
+                  compose["services"]["kibana-server"]["image"],
+                  "charts/petclinic/values.yaml (elk.kibana.image)",
+                  values["elk"]["kibana"]["image"],
               ),
           ]
 

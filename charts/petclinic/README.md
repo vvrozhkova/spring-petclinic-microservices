@@ -63,9 +63,17 @@ mode: spring-cloud
 | tracing-server | `zipkin.enabled` |
 | prometheus-server | `prometheus.enabled`, scraping every pod through the headless Services `<name>-metrics` |
 | grafana-server | `grafana.enabled`, with `prometheus.enabled` |
+| elasticsearch-server, logstash-server, kibana-server | `elk.enabled`, with the services sending their JSON logs to Logstash through the `elk` Spring profile |
 
 MySQL is not in `docker-compose.yml`, but PetClinic supports it: see `mysql.enabled`. The
 `postgres-server` of `docker-compose.yml` is the PostgreSQL that the chart deploys by default.
+
+With `elk.enabled`, the services send their logs to `logstash-server:5000`; Logstash writes them to
+the daily indices `petclinic-logs-YYYY.MM.dd` of Elasticsearch, with a `service` field, and Kibana
+serves the UI on port 5601. Logs are stored in an `emptyDir`, without persistence: they are lost
+when the pod of Elasticsearch restarts. In Kibana, create a data view on `petclinic-logs-*` with
+time field `@timestamp`, for example after
+`kubectl port-forward -n petclinic svc/kibana-server 5601:5601`.
 
 ## Install
 
@@ -184,6 +192,8 @@ prometheus:
   enabled: true
 grafana:
   enabled: true
+elk:
+  enabled: true
 ```
 
 ## Uninstall
@@ -226,8 +236,12 @@ kubectl get pv | grep petclinic/data-   # with Retain: kubectl delete pv <name>
   down therefore loses requests for up to 95 seconds: all of them with a single pod, a part
   with 2 or more. In the `kubernetes-native` mode, Kubernetes Services route traffic
   directly to ready pods.
-- **Not protected.** Like PetClinic itself: no login, not even on Eureka, admin-server and
-  Grafana. Only expose api-gateway.
+- **ELK without persistence nor authentication.** With `elk.enabled`, Elasticsearch, Logstash and
+  Kibana run in one pod each, without authentication and without a PersistentVolumeClaim: the logs
+  are in an `emptyDir`, lost when the pod of Elasticsearch restarts. Expose only Kibana through a
+  port-forward or an authenticated proxy, not through an Ingress.
+- **Not protected.** Like PetClinic itself: no login, not even on Eureka, admin-server, Grafana and
+  Kibana. Only expose api-gateway.
 
 ## Troubleshooting
 
@@ -278,6 +292,15 @@ mysql:
 | defaults.javaOptions | string | `"-XX:MaxRAMPercentage=50"` | Options of the JVM, in `JAVA_TOOL_OPTIONS`. The heap takes half of the memory limit: the other half holds the threads, the classes and the buffers. |
 | defaults.replicas | int | `1` | Number of pods. config-server, discovery-server and admin-server always run one pod, and so do customers, visits and vets without a shared database: each pod would keep its own data. |
 | defaults.resources | object | `{"limits":{"memory":"768Mi"},"requests":{"cpu":"100m","memory":"768Mi"}}` | Resources of the container. The memory limit sizes the heap of the JVM: without it, the JVM would size it from the memory of the node. The 512M of docker-compose.yml are not enough under load. The request equals the limit, so that the nodes are not overcommitted. No CPU limit: the JVM takes more while it starts. |
+| elk.elasticsearch.image | string | `"docker.elastic.co/elasticsearch/elasticsearch:8.12.0"` | Image of Elasticsearch. |
+| elk.elasticsearch.javaOptions | string | `"-Xms512m -Xmx512m"` | Options of the JVM, in `ES_JAVA_OPTS`. |
+| elk.elasticsearch.resources | object | `{"limits":{"memory":"1Gi"},"requests":{"cpu":"200m","memory":"1Gi"}}` | Resources of Elasticsearch. |
+| elk.enabled | bool | `false` | Whether Elasticsearch, Logstash and Kibana (elasticsearch-server, logstash-server, kibana-server) are deployed, and the services send their JSON logs to Logstash through the `elk` Spring profile. As in docker-compose.yml, Logstash writes the daily indices `petclinic-logs-YYYY.MM.dd` to Elasticsearch. Kibana is without login: do not expose it. The logs are in an emptyDir: they are lost when the pod of Elasticsearch restarts. |
+| elk.kibana.image | string | `"docker.elastic.co/kibana/kibana:8.12.0"` | Image of Kibana. |
+| elk.kibana.resources | object | `{"limits":{"memory":"768Mi"},"requests":{"cpu":"100m","memory":"768Mi"}}` | Resources of Kibana. |
+| elk.logstash.image | string | `"docker.elastic.co/logstash/logstash:8.12.0"` | Image of Logstash. |
+| elk.logstash.javaOptions | string | `"-Xms256m -Xmx256m"` | Options of the JVM, in `LS_JAVA_OPTS`. |
+| elk.logstash.resources | object | `{"limits":{"memory":"768Mi"},"requests":{"cpu":"100m","memory":"768Mi"}}` | Resources of Logstash. |
 | genai.existingSecret | string | `""` | Existing Secret with the key `OPENAI_API_KEY`, used instead of `genai.openaiApiKey`. |
 | genai.openaiApiKey | string | `""` | OpenAI key of genai-service, stored in a Secret. |
 | grafana.enabled | bool | `false` | Whether Grafana (grafana-server) is deployed, with the PetClinic dashboard. As in PetClinic, everybody is administrator without login: do not expose it. |

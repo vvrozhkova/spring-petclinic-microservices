@@ -29,3 +29,11 @@ Check it with:
 
   helm test {{ .Release.Name }} -n {{ .Release.Namespace }}
 {{- end }}
+{{- if .Values.elk.enabled }}
+
+Kibana is available after:
+
+  kubectl port-forward -n {{ .Release.Namespace }} svc/kibana-server 5601:5601
+
+Create the data view `petclinic-logs-*` with the time field `@timestamp` to see the logs.
+{{- end }}

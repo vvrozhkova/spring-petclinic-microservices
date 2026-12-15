@@ -34,6 +34,7 @@
         <chaos-monkey-spring-boot.version>4.0.0</chaos-monkey-spring-boot.version>
         <jolokia-core.version>1.7.1</jolokia-core.version>
         <datasource-micrometer.version>2.3.1</datasource-micrometer.version>
+        <logstash-logback-encoder.version>9.0</logstash-logback-encoder.version>
 
         <docker.image.prefix>springcommunity</docker.image.prefix>
         <!-- Overridden by the docker-publish workflow with the project version -->
@@ -91,6 +92,14 @@
             </dependency>
         </dependencies>
     </dependencyManagement>
+
+    <dependencies>
+        <dependency>
+            <groupId>net.logstash.logback</groupId>
+            <artifactId>logstash-logback-encoder</artifactId>
+            <version>${logstash-logback-encoder.version}</version>
+        </dependency>
+    </dependencies>
 
     <profiles>
         <profile>

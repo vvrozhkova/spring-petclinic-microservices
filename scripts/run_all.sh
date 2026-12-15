@@ -23,7 +23,7 @@ for arg in "$@"; do
   esac
 done
 
-INFRA_SERVICES=(postgres-server grafana-server prometheus-server tracing-server)
+INFRA_SERVICES=(postgres-server grafana-server prometheus-server tracing-server elasticsearch-server logstash-server kibana-server)
 
 APP_MODULES=(config-server discovery-server customers-service visits-service vets-service genai-service api-gateway admin-server)
 
@@ -40,7 +40,8 @@ start_app() {
   if [[ "${name}" == "config-server" ]]; then
     profiles="--spring.profiles.active=native"
   fi
-  nohup java -jar "${jar}" --server.port="${port}" ${profiles} > "target/${name}.log" 2>&1 &
+  # Apps run on the host: Logstash is reached on localhost instead of its Compose service name
+  SPRING_PROFILES_INCLUDE=elk LOGSTASH_HOST=localhost nohup java -jar "${jar}" --server.port="${port}" ${profiles} > "target/${name}.log" 2>&1 &
   echo $! > "target/${name}.pid"
 }
 

@@ -56,15 +56,19 @@ public class PetclinicChatClient {
 
   @PostMapping("/chatclient")
   public String exchange(@RequestBody String query) {
+	  LOG.info("Processing chat request");
+	  LOG.debug("Chat query: {}", query);
 	  try {
 		  //All chatbot messages go through this endpoint
 		  //and are passed to the LLM
-		  return this.chatClient
+		  String response = this.chatClient
               .prompt()
               .user(query)
               .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, "default"))
               .call()
               .content();
+		  LOG.info("Chat request processed");
+		  return response;
 	  } catch (Exception exception) {
           LOG.error("Error processing chat message", exception);
  	      return "Chat is currently unavailable. Please try again later.";

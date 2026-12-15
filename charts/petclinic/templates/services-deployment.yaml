@@ -19,6 +19,9 @@ config-server and discovery-server */}}
 {{- if $mysql }}
 {{- $profiles = printf "%s,mysql" $profiles }}
 {{- end }}
+{{- if $.Values.elk.enabled }}
+{{- $profiles = printf "%s,elk" $profiles }}
+{{- end }}
 {{- $waitFor := $service.waitFor }}
 {{- /* The table of the visits has a foreign key to the one of the pets. */}}
 {{- if and $mysql (eq $key "visitsService") }}
