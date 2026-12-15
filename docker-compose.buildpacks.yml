@@ -53,6 +53,12 @@ services:
         limits:
           memory: 1G
 
+  notifications-service:
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+
   vets-service:
     deploy:
       resources:
