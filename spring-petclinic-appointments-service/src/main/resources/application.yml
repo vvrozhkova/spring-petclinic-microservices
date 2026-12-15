@@ -1,0 +1,73 @@
+---
+spring:
+  config:
+    activate:
+      on-profile: "!kubernetes"
+    import: optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888/}
+---
+spring:
+  config:
+    activate:
+      on-profile: docker
+    import: configserver:http://config-server:8888
+---
+spring:
+  application:
+    name: appointments-service
+  boot:
+    admin:
+      client:
+        enabled: false
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:petclinic}
+    username: ${POSTGRES_USER:petclinic}
+    password: ${POSTGRES_PASSWORD:petclinic}
+  sql:
+    init:
+      schema-locations: classpath*:db/postgresql/schema.sql
+      data-locations: classpath*:db/postgresql/data.sql
+      mode: always
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+petclinic:
+  appointments:
+    hold-ttl-seconds: ${APPOINTMENT_HOLD_TTL_SECONDS:300}
+    schedule-cache-ttl-seconds: ${APPOINTMENT_SCHEDULE_CACHE_TTL_SECONDS:60}
+---
+spring:
+  config:
+    activate:
+      on-profile: kubernetes
+    import: optional:file:/config/application.yml,optional:file:/config/${spring.application.name}.yml
+  cloud:
+    config:
+      enabled: false
+  boot:
+    admin:
+      client:
+        enabled: true
+        auto-deregistration: true
+eureka:
+  client:
+    enabled: false
+---
+spring:
+  config:
+    activate:
+      on-profile: mysql
+  datasource:
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${MYSQL_DB:petclinic}?${MYSQL_JDBC_PARAMETERS:allowPublicKeyRetrieval=true&useSSL=false}
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PASSWORD:petclinic}
+  sql:
+    init:
+      schema-locations: classpath*:db/mysql/schema.sql
+      data-locations: classpath*:db/mysql/data.sql
+      mode: always

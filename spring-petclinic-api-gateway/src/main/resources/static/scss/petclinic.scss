@@ -95,6 +95,14 @@ $table-border-color:                      $spring-brown;
     background-color: $spring-brown;
     border-color: $spring-brown;
   }
+
+  &:disabled,
+  &.disabled {
+    color: $spring-light-grey;
+    background-color: $spring-brown;
+    border-color: $spring-green;
+    opacity: 0.65;
+  }
 }
 
 
@@ -217,6 +225,99 @@ table td.action-column {
 
 hr {
   border-top: 1px dotted $spring-brown;
+}
+
+.appointments-toolbar {
+  background-color: $spring-brown;
+  border-top: 4px solid $spring-green;
+  padding: 18px 20px 20px;
+  margin-bottom: 30px;
+
+  label {
+    color: $spring-light-grey;
+    font-family: "montserratregular", sans-serif;
+    font-size: 14px;
+    margin-bottom: 6px;
+  }
+
+  .btn-primary {
+    margin-top: 0;
+  }
+}
+
+.appointments-panel {
+  background-color: #ffffff;
+  border: 1px solid lighten($spring-brown, 55%);
+  border-top: 4px solid $spring-green;
+  padding: 20px;
+  height: 100%;
+
+  h3 {
+    font-family: "montserratregular", sans-serif;
+    margin-bottom: 15px;
+  }
+}
+
+.appointments-table {
+  margin-bottom: 0;
+
+  td {
+    vertical-align: middle;
+  }
+
+  .btn-primary {
+    margin-top: 0;
+  }
+}
+
+.appointment-actions {
+  white-space: nowrap;
+}
+
+.appointment-time {
+  font-family: "montserratregular", sans-serif;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.appointment-status {
+  background-color: $spring-green;
+  color: #ffffff;
+  font-family: "montserratregular", sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.03em;
+  padding: 3px 8px;
+  text-transform: uppercase;
+}
+
+.appointment-empty {
+  color: $spring-grey;
+  padding: 12px 0;
+}
+
+.appointment-summary {
+  background-color: $spring-light-grey;
+  border-left: 4px solid $spring-green;
+  margin-bottom: 20px;
+  padding: 12px 15px;
+}
+
+.appointment-summary-item {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+}
+
+.appointment-summary-item + .appointment-summary-item {
+  margin-top: 6px;
+}
+
+.appointment-summary-label {
+  color: $spring-grey;
+  font-family: "montserratregular", sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
 }
 
 /* Chatbox container */
