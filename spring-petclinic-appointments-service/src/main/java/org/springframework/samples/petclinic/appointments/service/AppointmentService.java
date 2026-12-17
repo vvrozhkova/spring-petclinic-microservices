@@ -64,8 +64,7 @@ public class AppointmentService {
             request.date(), request.time(), cleanName(request.vetName()), cleanName(request.petName()),
             cleanName(request.ownerName()), cleanName(request.petType()), holdTtl)
             .orElseThrow(() -> new SlotUnavailableException("Slot is temporarily held by another owner"));
-        LOG.info("Held appointment slot vetId={} date={} time={} for ownerId={} holdId={}",
-            hold.vetId(), hold.date(), hold.time(), hold.ownerId(), hold.holdId());
+        LOG.info("[redis] Stored appointment slot hold: {}", hold);
         return new HoldResponse(hold.holdId(), hold.vetId(), hold.ownerId(), hold.petId(),
             hold.localDate(), hold.time(), Instant.ofEpochMilli(hold.expiresAtMillis()));
     }
@@ -103,7 +102,8 @@ public class AppointmentService {
                     "AppointmentBooked", data);
                 return saved;
             });
-            LOG.info("Booked appointment {} for vet {}", appointment.getId(), appointment.getVetId());
+            LOG.info("[database] Saved booked appointment; [kafka:{}] queued AppointmentBooked event: {}",
+                EventTopics.APPOINTMENTS, appointment);
             return appointment;
         } finally {
             slotHoldStore.release(hold);
@@ -159,7 +159,8 @@ public class AppointmentService {
             return saved;
         });
         scheduleCache.evict(cancelled.getVetId(), cancelled.getAppointmentDate());
-        LOG.info("Cancelled appointment {}", id);
+        LOG.info("[database] Saved cancelled appointment; [kafka:{}] queued AppointmentCancelled event: {}",
+            EventTopics.APPOINTMENTS, cancelled);
     }
 
     private static Map<String, Object> appointmentEventData(Appointment appointment) {

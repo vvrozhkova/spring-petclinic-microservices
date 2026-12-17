@@ -104,6 +104,27 @@ export const AppointmentsPage = {
             return pet.type ? `${pet.name} (${pet.type.name})` : pet.name;
         }
 
+        function appointmentDetails(appointment) {
+            const petNameValue = appointment.petName || resolvedPetName(appointment.petId);
+            const petTypeValue = appointment.petType || resolvedPetType(appointment.petId);
+            const pet = petNameValue && petTypeValue
+                ? `${petNameValue} (${petTypeValue})`
+                : (petNameValue || petTypeValue || '');
+            const owner = appointment.ownerName || resolvedOwnerName(appointment.ownerId);
+            const vet = appointment.vetName || resolvedVetName(appointment.vetId);
+            const parts = [];
+            if (pet) {
+                parts.push(`for pet ${pet}`);
+            }
+            if (owner) {
+                parts.push(`owner ${owner}`);
+            }
+            if (vet) {
+                parts.push(`with ${vet}`);
+            }
+            return parts.join(', ');
+        }
+
         function clearMessages() {
             clearError();
             successMessage.value = '';
@@ -227,7 +248,8 @@ export const AppointmentsPage = {
                         }),
                         'The appointment could not be confirmed.');
 
-                    successMessage.value = `Appointment #${confirmed.id} booked for ${petName(confirmed.petId)} at ${confirmed.appointmentTime}.`;
+                    const details = appointmentDetails(confirmed);
+                    successMessage.value = `Appointment booked${details ? ` ${details}` : ''} at ${confirmed.appointmentTime}.`;
                     booking.time = '';
                     booking.description = '';
                     await loadSchedule();
@@ -277,7 +299,8 @@ export const AppointmentsPage = {
                         method: 'DELETE',
                         signal
                     });
-                    successMessage.value = `Appointment at ${appointment.appointmentTime} was cancelled.`;
+                    const details = appointmentDetails(appointment);
+                    successMessage.value = `Appointment${details ? ` ${details}` : ''} at ${appointment.appointmentTime} was cancelled.`;
                     confirmingId.value = null;
                     await loadSchedule();
                 });

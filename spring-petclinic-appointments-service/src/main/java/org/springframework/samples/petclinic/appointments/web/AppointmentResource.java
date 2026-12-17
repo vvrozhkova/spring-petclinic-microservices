@@ -37,15 +37,19 @@ class AppointmentResource {
     @PostMapping("/holds")
     @ResponseStatus(HttpStatus.CREATED)
     public HoldResponse createHold(@Valid @RequestBody HoldRequest request) {
-        log.info("Creating hold for vet {} at {} {}", request.vetId(), request.date(), request.time());
-        return appointmentService.createHold(request);
+        log.info("[request from api-gateway to appointments-service] POST /appointments/holds: creating hold {}", request);
+        HoldResponse response = appointmentService.createHold(request);
+        log.info("[response from appointments-service to api-gateway] POST /appointments/holds: hold created {}", response);
+        return response;
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public Appointment confirmHold(@Valid @RequestBody BookAppointmentRequest request) {
-        log.info("Confirming appointment hold {}", request.holdId());
-        return appointmentService.confirmHold(request);
+        log.info("[request from api-gateway to appointments-service] POST /appointments: confirming hold {}", request);
+        Appointment appointment = appointmentService.confirmHold(request);
+        log.info("[response from appointments-service to api-gateway] POST /appointments: appointment booked {}", appointment);
+        return appointment;
     }
 
     @GetMapping
@@ -68,7 +72,9 @@ class AppointmentResource {
         @RequestParam(required = false) String petName,
         @RequestParam(required = false) String ownerName,
         @RequestParam(required = false) String petType) {
-        log.info("Cancelling appointment {}", appointmentId);
+        log.info("[request from api-gateway to appointments-service] DELETE /appointments/{}: cancelling appointment", appointmentId);
         appointmentService.cancel(appointmentId, vetName, petName, ownerName, petType);
+        log.info("[response from appointments-service to api-gateway] DELETE /appointments/{}: appointment cancelled (204 No Content)",
+            appointmentId);
     }
 }
