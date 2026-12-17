@@ -25,6 +25,6 @@ stop_apps
 
 echo "Stopping docker infra containers"
 docker compose down --remove-orphans || echo "No docker containers are running"
-docker rm --force postgres-server redis-server kafka-server grafana-server prometheus-server tracing-server elasticsearch-server logstash-server kibana-server > /dev/null 2>&1 || true
+docker rm --force postgres-server redis-server kafka-server kafka-ui grafana-server prometheus-server tracing-server elasticsearch-server logstash-server kibana-server > /dev/null 2>&1 || true
 
 echo "Done"

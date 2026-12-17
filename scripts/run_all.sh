@@ -23,7 +23,7 @@ for arg in "$@"; do
   esac
 done
 
-INFRA_SERVICES=(postgres-server redis-server kafka-server grafana-server prometheus-server tracing-server elasticsearch-server logstash-server kibana-server)
+INFRA_SERVICES=(postgres-server redis-server kafka-server kafka-ui grafana-server prometheus-server tracing-server elasticsearch-server logstash-server kibana-server)
 
 APP_MODULES=(config-server discovery-server customers-service visits-service vets-service genai-service api-gateway admin-server)
 
@@ -32,17 +32,30 @@ find_jar() {
   ls "$1"/target/*.jar 2>/dev/null | grep -v -- '-sources\|-javadoc\|\.original' | head -n 1 || true
 }
 
-# Starts a Spring Boot jar in the background and records its PID in target/<name>.pid.
+# Starts a Spring Boot jar detached from this shell and records its Windows PID in target/<name>.pid.
+# PowerShell Start-Process is used so the app is not killed when the script/terminal exits.
 start_app() {
-  local module="$1" port="$2" name="$3" jar profiles="${PROFILE_ARG}"
+  local module="$1" port="$2" name="$3" jar profiles="${PROFILE_ARG}" args
   jar=$(find_jar "${module}")
   # config-server serves the local configuration repository, with the native profile
   if [[ "${name}" == "config-server" ]]; then
     profiles="--spring.profiles.active=native"
   fi
-  # Apps run on the host: Logstash is reached on localhost instead of its Compose service name
-  SPRING_PROFILES_INCLUDE=elk LOGSTASH_HOST=localhost nohup java -jar "${jar}" --server.port="${port}" ${profiles} > "target/${name}.log" 2>&1 &
-  echo $! > "target/${name}.pid"
+  args="-jar ${jar} --server.port=${port}"
+  if [[ -n "${profiles}" ]]; then
+    args="${args} ${profiles}"
+  fi
+  # Apps run on the host: Logstash is reached on localhost instead of its Compose service name.
+  # PID is written by PowerShell: capturing its stdout via $(...) would hang, because the
+  # spawned java process inherits the pipe handle.
+  SPRING_PROFILES_INCLUDE=elk LOGSTASH_HOST=localhost powershell.exe -NoProfile -NonInteractive -Command \
+    "\$p = Start-Process -FilePath 'java' -ArgumentList '${args}' -WindowStyle Hidden -RedirectStandardOutput 'target/${name}.log' -RedirectStandardError 'target/${name}.err.log' -PassThru; Set-Content -Path 'target/${name}.pid' -Value \$p.Id -NoNewline"
+}
+
+# Git Bash kill -0 does not see native Windows PIDs returned by Start-Process
+is_process_alive() {
+  powershell.exe -NoProfile -NonInteractive -Command \
+    "if (Get-Process -Id $1 -ErrorAction SilentlyContinue) { exit 0 } else { exit 1 }"
 }
 
 # Polls a service actuator health endpoint until it answers.
@@ -51,9 +64,9 @@ wait_for_service() {
   local name="$1" port="$2" timeout="${3:-120}" waited=0
   echo "Waiting for ${name} on port ${port} (timeout: ${timeout}s)"
   until curl --silent --fail --output /dev/null "http://localhost:${port}/actuator/health"; do
-    if ! kill -0 "$(cat "target/${name}.pid")" 2>/dev/null; then
+    if ! is_process_alive "$(cat "target/${name}.pid")"; then
       echo "Error: ${name} exited unexpectedly, last log lines (target/${name}.log):" >&2
-      tail -n 20 "target/${name}.log" >&2
+      tail -n 20 "target/${name}.log" "target/${name}.err.log" >&2
       exit 1
     fi
     if (( waited >= timeout )); then
