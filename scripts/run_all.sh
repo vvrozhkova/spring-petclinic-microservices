@@ -73,7 +73,20 @@ for module in "${APP_MODULES[@]}"; do
   fi
 done
 
-pkill -9 -f spring-petclinic || echo "Failed to kill any apps"
+# Git Bash ships no pkill: on Windows match java processes by command line via PowerShell/CIM
+stop_apps() {
+  if command -v pkill >/dev/null 2>&1; then
+    pkill -9 -f spring-petclinic || echo "No spring-petclinic apps were running"
+  elif command -v powershell.exe >/dev/null 2>&1; then
+    powershell.exe -NoProfile -NonInteractive -Command \
+      "\$p = Get-CimInstance Win32_Process -Filter \"Name='java.exe'\" | Where-Object { \$_.CommandLine -like '*spring-petclinic*' }; if (\$p) { \$p | ForEach-Object { Stop-Process -Id \$_.ProcessId -Force } } else { exit 1 }" \
+      || echo "No spring-petclinic apps were running"
+  else
+    echo "Neither pkill nor PowerShell is available, cannot stop spring-petclinic apps" >&2
+  fi
+}
+
+stop_apps
 
 # Containers have fixed names (container_name in docker-compose.yml): remove them, including
 # stopped ones or ones created from another compose project/directory, to avoid name conflicts.
