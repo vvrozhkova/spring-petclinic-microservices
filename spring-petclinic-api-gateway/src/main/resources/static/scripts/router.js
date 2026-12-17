@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router';
 
+import { AppointmentsPage } from './pages/AppointmentsPage.js';
 import { OwnerDetailsPage } from './pages/OwnerDetailsPage.js';
 import { OwnerFormPage } from './pages/OwnerFormPage.js';
 import { OwnersPage } from './pages/OwnersPage.js';
@@ -20,6 +21,9 @@ export const router = createRouter({
     }, {
         path: '/vets',
         component: VetsPage
+    }, {
+        path: '/appointments',
+        component: AppointmentsPage
     }, {
         path: '/owners',
         component: OwnersPage

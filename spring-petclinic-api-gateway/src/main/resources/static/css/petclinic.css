@@ -9287,6 +9287,11 @@ textarea.form-control-lg {
   .btn-primary .open .dropdown-toggle {
     background-color: #34302D;
     border-color: #34302D; }
+  .btn-primary:disabled, .btn-primary.disabled {
+    color: #f1f1f1;
+    background-color: #34302D;
+    border-color: #6db33f;
+    opacity: 0.65; }
 
 .container .text-muted {
   margin: 20px 0; }
@@ -9383,6 +9388,78 @@ table td.action-column {
 
 hr {
   border-top: 1px dotted #34302D; }
+
+.appointments-toolbar {
+  background-color: #34302D;
+  border-top: 4px solid #6db33f;
+  padding: 18px 20px 20px;
+  margin-bottom: 30px; }
+  .appointments-toolbar label {
+    color: #f1f1f1;
+    font-family: "montserratregular", sans-serif;
+    font-size: 14px;
+    margin-bottom: 6px; }
+  .appointments-toolbar .btn-primary {
+    margin-top: 0; }
+
+.appointments-panel {
+  background-color: #ffffff;
+  border: 1px solid #c2bcb8;
+  border-top: 4px solid #6db33f;
+  padding: 20px;
+  height: 100%; }
+  .appointments-panel h3, .appointments-panel .h3 {
+    font-family: "montserratregular", sans-serif;
+    margin-bottom: 15px; }
+
+.appointments-table {
+  margin-bottom: 0; }
+  .appointments-table td {
+    vertical-align: middle; }
+  .appointments-table .btn-primary {
+    margin-top: 0; }
+
+.appointment-actions {
+  white-space: nowrap; }
+
+.appointment-time {
+  font-family: "montserratregular", sans-serif;
+  font-weight: 700;
+  white-space: nowrap; }
+
+.appointment-status {
+  background-color: #6db33f;
+  color: #ffffff;
+  font-family: "montserratregular", sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.03em;
+  padding: 3px 8px;
+  text-transform: uppercase; }
+
+.appointment-empty {
+  color: #838789;
+  padding: 12px 0; }
+
+.appointment-summary {
+  background-color: #f1f1f1;
+  border-left: 4px solid #6db33f;
+  margin-bottom: 20px;
+  padding: 12px 15px; }
+
+.appointment-summary-item {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between; }
+
+.appointment-summary-item + .appointment-summary-item {
+  margin-top: 6px; }
+
+.appointment-summary-label {
+  color: #838789;
+  font-family: "montserratregular", sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase; }
 
 /* Chatbox container */
 .chatbox {

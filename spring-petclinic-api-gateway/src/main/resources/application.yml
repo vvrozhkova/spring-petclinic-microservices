@@ -32,6 +32,12 @@ spring:
                 - Path=/api/visit/**
               filters:
                 - StripPrefix=2
+            - id: appointments-service
+              uri: lb://appointments-service
+              predicates:
+                - Path=/api/appointment/**
+              filters:
+                - StripPrefix=2
             - id: customers-service
               uri: lb://customers-service
               predicates:

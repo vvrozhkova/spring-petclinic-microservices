@@ -47,6 +47,12 @@ services:
         limits:
           memory: 1G
 
+  appointments-service:
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+
   vets-service:
     deploy:
       resources:

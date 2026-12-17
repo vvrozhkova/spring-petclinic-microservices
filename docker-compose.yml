@@ -226,6 +226,42 @@ services:
     ports:
      - 8083:8083
 
+  appointments-service:
+    image: springcommunity/spring-petclinic-appointments-service
+    container_name: appointments-service
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    environment:
+      - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-docker,elk}
+      - POSTGRES_HOST=${POSTGRES_HOST:-postgres-server}
+      - POSTGRES_PORT=${POSTGRES_PORT:-5432}
+      - POSTGRES_DB=${POSTGRES_DB:-petclinic}
+      - POSTGRES_USER=${POSTGRES_USER:-petclinic}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-petclinic}
+      - MYSQL_HOST=${MYSQL_HOST:-localhost}
+      - MYSQL_PORT=${MYSQL_PORT:-3306}
+      - MYSQL_DB=${MYSQL_DB:-petclinic}
+      - MYSQL_USER=${MYSQL_USER:-root}
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD:-petclinic}
+      - REDIS_HOST=${REDIS_HOST:-redis-server}
+      - REDIS_PORT=${REDIS_PORT:-6379}
+      - KAFKA_BOOTSTRAP_SERVERS=${KAFKA_BOOTSTRAP_SERVERS:-kafka-server:29092}
+    depends_on:
+      config-server:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+      postgres-server:
+        condition: service_healthy
+      redis-server:
+        condition: service_healthy
+      kafka-server:
+        condition: service_healthy
+    ports:
+     - 8085:8085
+
   genai-service:
     image: springcommunity/spring-petclinic-genai-service
     container_name: genai-service
