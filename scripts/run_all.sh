@@ -27,13 +27,18 @@ INFRA_SERVICES=(postgres-server redis-server kafka-server kafka-ui grafana-serve
 
 APP_MODULES=(config-server discovery-server customers-service visits-service vets-service genai-service api-gateway admin-server)
 
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*) IS_WINDOWS=1 ;;
+  *) IS_WINDOWS=0 ;;
+esac
+
 # Resolves the executable jar of a module (ignores sources/javadoc/original jars).
 find_jar() {
   ls "$1"/target/*.jar 2>/dev/null | grep -v -- '-sources\|-javadoc\|\.original' | head -n 1 || true
 }
 
-# Starts a Spring Boot jar detached from this shell and records its Windows PID in target/<name>.pid.
-# PowerShell Start-Process is used so the app is not killed when the script/terminal exits.
+# Starts a Spring Boot jar detached from this shell and records its PID in target/<name>.pid,
+# so the app is not killed when the script/terminal exits.
 start_app() {
   local module="$1" port="$2" name="$3" jar profiles="${PROFILE_ARG}" args
   jar=$(find_jar "${module}")
@@ -46,16 +51,30 @@ start_app() {
     args="${args} ${profiles}"
   fi
   # Apps run on the host: Logstash is reached on localhost instead of its Compose service name.
-  # PID is written by PowerShell: capturing its stdout via $(...) would hang, because the
-  # spawned java process inherits the pipe handle.
-  SPRING_PROFILES_INCLUDE=elk LOGSTASH_HOST=localhost powershell.exe -NoProfile -NonInteractive -Command \
-    "\$p = Start-Process -FilePath 'java' -ArgumentList '${args}' -WindowStyle Hidden -RedirectStandardOutput 'target/${name}.log' -RedirectStandardError 'target/${name}.err.log' -PassThru; Set-Content -Path 'target/${name}.pid' -Value \$p.Id -NoNewline"
+  if (( IS_WINDOWS )); then
+    # PID is written by PowerShell: capturing its stdout via $(...) would hang, because the
+    # spawned java process inherits the pipe handle.
+    SPRING_PROFILES_INCLUDE=elk LOGSTASH_HOST=localhost powershell.exe -NoProfile -NonInteractive -Command \
+      "\$p = Start-Process -FilePath 'java' -ArgumentList '${args}' -WindowStyle Hidden -RedirectStandardOutput 'target/${name}.log' -RedirectStandardError 'target/${name}.err.log' -PassThru; Set-Content -Path 'target/${name}.pid' -Value \$p.Id -NoNewline"
+  else
+    # setsid puts the app into its own session, detached from the terminal
+    local detach="setsid"
+    command -v setsid >/dev/null 2>&1 || detach=""
+    # shellcheck disable=SC2086
+    SPRING_PROFILES_INCLUDE=elk LOGSTASH_HOST=localhost \
+      ${detach} nohup java ${args} > "target/${name}.log" 2> "target/${name}.err.log" < /dev/null &
+    echo $! > "target/${name}.pid"
+  fi
 }
 
 # Git Bash kill -0 does not see native Windows PIDs returned by Start-Process
 is_process_alive() {
-  powershell.exe -NoProfile -NonInteractive -Command \
-    "if (Get-Process -Id $1 -ErrorAction SilentlyContinue) { exit 0 } else { exit 1 }"
+  if (( IS_WINDOWS )); then
+    powershell.exe -NoProfile -NonInteractive -Command \
+      "if (Get-Process -Id $1 -ErrorAction SilentlyContinue) { exit 0 } else { exit 1 }"
+  else
+    kill -0 "$1" 2>/dev/null
+  fi
 }
 
 # Polls a service actuator health endpoint until it answers.
