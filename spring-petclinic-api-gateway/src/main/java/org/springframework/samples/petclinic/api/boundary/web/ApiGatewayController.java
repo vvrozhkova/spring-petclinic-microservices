@@ -44,7 +44,7 @@ import java.util.function.Function;
  */
 @RestController
 @RequestMapping("/api/gateway")
-@Tag(name = "Gateway", description = "Gateway-specific endpoints: aggregated owner details and circuit breaker fallback")
+@Tag(name = "Шлюз", description = "Эндпоинты шлюза: агрегированные данные владельца и fallback circuit breaker")
 public class ApiGatewayController {
 
     private static final Logger log = LoggerFactory.getLogger(ApiGatewayController.class);
@@ -64,16 +64,16 @@ public class ApiGatewayController {
     }
 
     @GetMapping(value = "owners/{ownerId}")
-    @Operation(summary = "Get owner details with pets and visits",
-        description = "Aggregates owner and pet data from `customers-service` with visits from `visits-service` for all of the owner's pets. "
-            + "If `visits-service` fails, a Resilience4j circuit breaker returns the owner with empty visit lists for every pet.")
+    @Operation(summary = "Получить данные владельца с питомцами и визитами",
+        description = "Объединяет данные владельца и питомцев из `customers-service` с визитами из `visits-service` для всех питомцев владельца. "
+            + "Если `visits-service` недоступен, circuit breaker Resilience4j возвращает владельца с пустыми списками визитов для каждого питомца.")
     @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Owner details returned",
+        @ApiResponse(responseCode = "200", description = "Данные владельца возвращены",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = OwnerDetails.class))),
-        @ApiResponse(responseCode = "500", description = "Owner data could not be fetched from customers-service")
+        @ApiResponse(responseCode = "500", description = "Не удалось получить данные владельца из customers-service")
     })
     public Mono<OwnerDetails> getOwnerDetails(
-        @Parameter(description = "Owner identifier", example = "1")
+        @Parameter(description = "Идентификатор владельца", example = "1")
         final @PathVariable int ownerId) {
         log.info("Fetching owner details for owner {}", ownerId);
         return customersServiceClient.getOwner(ownerId)

@@ -23,9 +23,9 @@ import java.util.List;
 /**
  * @author Maciej Szarlinski
  */
-@Schema(description = "Wrapper object containing a list of visits")
+@Schema(description = "Обёртка со списком визитов")
 public record Visits (
-    @Schema(description = "Visits matching the requested pet ids")
+    @Schema(description = "Визиты для запрошенных идентификаторов питомцев")
     List<VisitDetails> items
 ) {
     public Visits() {

@@ -12,16 +12,16 @@ public class OpenApiConfig {
     public OpenAPI visitsServiceOpenApi() {
         return new OpenAPI()
             .info(new Info()
-                .title("PetClinic Visits Service API")
+                .title("PetClinic: API сервиса визитов")
                 .version("4.2.0")
                 .description("""
-                    Visits service of Spring PetClinic: records and queries clinic visits for pets.
+                    Сервис визитов Spring PetClinic: сохраняет и предоставляет визиты питомцев в клинику.
 
-                    Through the API Gateway the endpoints are exposed under `/api/visit` (for example, `GET /api/visit/owners/1/pets/2/visits`).
+                    Через API Gateway эндпоинты доступны под `/api/visit` (например, `GET /api/visit/owners/1/pets/2/visits`).
 
-                    Creating a visit stores it and emits a `VisitCreated` domain event to Kafka topic `petclinic.visits` through a transactional outbox.
+                    Создание визита сохраняет его и отправляет доменное событие `VisitCreated` в топик Kafka `petclinic.visits` через transactional outbox.
 
-                    Visit dates are serialized in the `yyyy-MM-dd` format. If `date` is omitted when creating a visit, the current date is used.
+                    Даты визитов сериализуются в формате `yyyy-MM-dd`. Если при создании визита поле `date` не указано, используется текущая дата.
                     """));
     }
 }

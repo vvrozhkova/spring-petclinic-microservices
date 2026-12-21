@@ -12,16 +12,16 @@ public class OpenApiConfig {
     public OpenAPI customersServiceOpenApi() {
         return new OpenAPI()
             .info(new Info()
-                .title("PetClinic Customers Service API")
+                .title("PetClinic: API сервиса клиентов")
                 .version("4.2.0")
                 .description("""
-                    Customers service of Spring PetClinic: manages pet owners, their pets, and reference pet types.
+                    Сервис клиентов Spring PetClinic: управляет владельцами питомцев, их питомцами и справочником типов питомцев.
 
-                    Through the API Gateway all endpoints are exposed under `/api/customer` (for example, `GET /api/customer/owners`).
+                    Через API Gateway все эндпоинты доступны под `/api/customer` (например, `GET /api/customer/owners`).
 
-                    Creating owners and pets emits `OwnerCreated` and `PetCreated` domain events to Kafka topics `petclinic.owners` and `petclinic.pets` through a transactional outbox. Update and lookup operations do not emit events.
+                    Создание владельцев и питомцев отправляет доменные события `OwnerCreated` и `PetCreated` в топики Kafka `petclinic.owners` и `petclinic.pets` через transactional outbox. Операции обновления и чтения события не порождают.
 
-                    Dates use the `yyyy-MM-dd` format.
+                    Даты используются в формате `yyyy-MM-dd`.
                     """));
     }
 }

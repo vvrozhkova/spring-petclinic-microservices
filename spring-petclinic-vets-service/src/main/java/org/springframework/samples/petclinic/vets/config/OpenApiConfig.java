@@ -12,14 +12,14 @@ public class OpenApiConfig {
     public OpenAPI vetsServiceOpenApi() {
         return new OpenAPI()
             .info(new Info()
-                .title("PetClinic Vets Service API")
+                .title("PetClinic: API сервиса ветеринаров")
                 .version("4.2.0")
                 .description("""
-                    Vets service of Spring PetClinic: exposes the read-only catalog of veterinarians and their specialties.
+                    Сервис ветеринаров Spring PetClinic: предоставляет справочник ветеринаров и их специализаций только для чтения.
 
-                    Through the API Gateway the endpoints are exposed under `/api/vet` (for example, `GET /api/vet/vets`).
+                    Через API Gateway эндпоинты доступны под `/api/vet` (например, `GET /api/vet/vets`).
 
-                    Vet data is cached; the catalog is seeded from the database schema and is not modified through this API.
+                    Данные ветеринаров кэшируются; справочник заполняется из схемы базы данных и через этот API не изменяется.
                     """));
     }
 }

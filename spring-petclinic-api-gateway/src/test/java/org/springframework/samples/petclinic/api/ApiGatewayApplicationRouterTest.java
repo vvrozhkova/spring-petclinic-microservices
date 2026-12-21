@@ -6,6 +6,8 @@ import org.springframework.test.web.reactive.server.WebTestClient;
 
 import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 class ApiGatewayApplicationRouterTest {
 
     private final WebTestClient client = WebTestClient.bindToRouterFunction(
@@ -47,6 +49,24 @@ class ApiGatewayApplicationRouterTest {
             .accept(MediaType.ALL)
             .exchange()
             .expectStatus().isNotFound();
+    }
+
+    @Test
+    void servesUnifiedDocumentationNavigation() {
+        for (String path : List.of("/docs", "/docs/")) {
+            client.get()
+                .uri(path)
+                .accept(MediaType.TEXT_HTML)
+                .exchange()
+                .expectStatus().isOk()
+                .expectHeader().contentTypeCompatibleWith(MediaType.TEXT_HTML)
+                .expectBody(String.class).value(body -> {
+                    assertThat(body).contains("Единая документация API");
+                    assertThat(body).contains("REST API");
+                    assertThat(body).contains("gRPC API");
+                    assertThat(body).doesNotContain("<div id=\"app\"></div>");
+                });
+        }
     }
 
     @Test

@@ -26,16 +26,16 @@ import org.springframework.core.style.ToStringCreator;
  */
 @Entity
 @Table(name = "types")
-@Schema(description = "Reference pet type")
+@Schema(description = "Справочный тип питомца")
 public class PetType {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Schema(description = "Pet type identifier", example = "1")
+    @Schema(description = "Идентификатор типа питомца", example = "1")
     private Integer id;
 
     @Column(name = "name")
-    @Schema(description = "Pet type name", example = "cat")
+    @Schema(description = "Название типа питомца", example = "cat")
     private String name;
 
     @Override

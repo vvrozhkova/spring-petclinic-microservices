@@ -19,28 +19,28 @@ public class OpenApiConfig {
     public OpenAPI realtimeGatewayServiceOpenApi() {
         return new OpenAPI()
             .info(new Info()
-                .title("PetClinic Realtime Gateway Service API")
+                .title("PetClinic: API сервиса realtime-шлюза")
                 .version("4.2.0")
                 .description("""
-                    Realtime Gateway Service of Spring PetClinic: pushes live veterinarian schedule changes to clients over WebSocket. The service has no REST endpoints; its only protocol endpoint is `/ws`, exposed through the API Gateway as `ws://<gateway-host>/api/realtime/ws`.
+                    Realtime Gateway Service Spring PetClinic: доставляет клиентам изменения расписания ветеринаров в реальном времени по WebSocket. У сервиса нет REST-эндпоинтов; его единственный протокольный эндпоинт — `/ws`, доступный через API Gateway как `ws://<gateway-host>/api/realtime/ws`.
 
-                    ## Client to server commands (JSON text frames)
-                    - `{"type":"ping"}` replies with `{"type":"pong"}`.
-                    - `{"type":"subscribe","vetId":1,"date":"2026-12-21"}` subscribes the connection to schedule changes for a vet and date and replies with `{"type":"subscribed","vetId":1,"date":"2026-12-21"}`.
-                    - `{"type":"unsubscribe","vetId":1,"date":"2026-12-21"}` removes the subscription and replies with `{"type":"unsubscribed","vetId":1,"date":"2026-12-21"}`.
+                    ## Команды клиента к серверу (текстовые JSON-кадры)
+                    - `{"type":"ping"}` — ответ `{"type":"pong"}`.
+                    - `{"type":"subscribe","vetId":1,"date":"2026-12-21"}` — подписывает соединение на изменения расписания ветеринара на указанную дату и возвращает `{"type":"subscribed","vetId":1,"date":"2026-12-21"}`.
+                    - `{"type":"unsubscribe","vetId":1,"date":"2026-12-21"}` — удаляет подписку и возвращает `{"type":"unsubscribed","vetId":1,"date":"2026-12-21"}`.
 
-                    `type` is required. For `subscribe` and `unsubscribe`, `vetId` must be a positive integer and `date` a valid ISO-8601 date (`yyyy-MM-dd`). A connection may hold at most `petclinic.realtime.max-subscriptions-per-session` (default 10) active subscriptions.
+                    Поле `type` обязательно. Для `subscribe` и `unsubscribe` поле `vetId` должно быть положительным целым числом, а `date` — корректной датой ISO-8601 (`yyyy-MM-dd`). Одно соединение может держать не более `petclinic.realtime.max-subscriptions-per-session` (по умолчанию 10) активных подписок.
 
-                    ## Server to client schedule updates
-                    Kafka appointment events are published through Redis pub/sub channel `petclinic:realtime:schedule` (configurable via `petclinic.realtime.channel`) and delivered to subscribed connections as:
+                    ## Обновления расписания от сервера клиенту
+                    События записей из Kafka публикуются через канал Redis pub/sub `petclinic:realtime:schedule` (настраивается свойством `petclinic.realtime.channel`) и доставляются подписанным соединениям в виде:
                     `{"type":"schedule-changed","eventId":"...","eventType":"AppointmentBooked","vetId":1,"date":"2026-12-21","appointmentId":42,"time":"10:30","occurredAt":"2026-12-21T09:15:00Z"}`
 
-                    ## Errors
-                    Invalid commands and failed subscriptions return:
+                    ## Ошибки
+                    Некорректные команды и неудачные подписки возвращают:
                     `{"type":"error","code":"...","message":"..."}`
-                    with error codes `invalid_message`, `unknown_type`, `invalid_subscription` or `subscription_limit`.
+                    с кодами ошибок `invalid_message`, `unknown_type`, `invalid_subscription` или `subscription_limit`.
 
-                    Allowed WebSocket origins are configured by `petclinic.realtime.allowed-origin-patterns` (default `*`).
+                    Разрешённые источники WebSocket (origins) задаются свойством `petclinic.realtime.allowed-origin-patterns` (по умолчанию `*`).
                     """));
     }
 
@@ -48,13 +48,13 @@ public class OpenApiConfig {
     public OpenApiCustomizer realtimeWebSocketOpenApiCustomizer() {
         return openApi -> openApi.path("/ws", new PathItem()
             .get(new Operation()
-                .tags(List.of("Realtime WebSocket"))
-                .summary("Open a WebSocket connection for schedule updates")
+                .tags(List.of("WebSocket в реальном времени"))
+                .summary("Открыть WebSocket-соединение для обновлений расписания")
                 .description("""
-                    Upgrades the connection to WebSocket and starts exchanging JSON text messages. See the API description for the full command, subscription and push-message protocol.
+                    Переводит соединение в WebSocket и начинает обмен текстовыми JSON-сообщениями. Полный протокол команд, подписок и push-сообщений описан в общем описании API.
                     """)
                 .responses(new ApiResponses()
                     .addApiResponse("101", new ApiResponse()
-                        .description("Switching Protocols: WebSocket connection established.")))));
+                        .description("101 Switching Protocols: WebSocket-соединение установлено.")))));
     }
 }

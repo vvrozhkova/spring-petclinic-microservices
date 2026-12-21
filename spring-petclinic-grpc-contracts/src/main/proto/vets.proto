@@ -6,38 +6,38 @@ option java_package = "org.springframework.samples.petclinic.grpc.vets";
 option java_multiple_files = true;
 option java_outer_classname = "VetsProto";
 
-// Veterinarian catalog.
+// Справочник ветеринаров.
 service VetsService {
-  // Returns all veterinarians with their specialties from the cached vet catalog.
+  // Возвращает всех ветеринаров с их специализациями из кэшированного справочника.
   rpc ListVets (ListVetsRequest) returns (ListVetsResponse);
 }
 
-// Request to list all veterinarians; has no fields.
+// Запрос на получение списка всех ветеринаров; не содержит полей.
 message ListVetsRequest {
 }
 
-// List of all veterinarians.
+// Список всех ветеринаров.
 message ListVetsResponse {
-  // Veterinarians with their specialties.
+  // Ветеринары с их специализациями.
   repeated Vet vets = 1;
 }
 
-// Veterinarian.
+// Ветеринар.
 message Vet {
-  // Vet identifier.
+  // Идентификатор ветеринара.
   int32 id = 1;
-  // Vet's first name.
+  // Имя ветеринара.
   string first_name = 2;
-  // Vet's last name.
+  // Фамилия ветеринара.
   string last_name = 3;
-  // Specialties of the vet, sorted by name.
+  // Специализации ветеринара, отсортированные по названию.
   repeated Specialty specialties = 4;
 }
 
-// Veterinary specialty.
+// Ветеринарная специализация.
 message Specialty {
-  // Specialty identifier.
+  // Идентификатор специализации.
   int32 id = 1;
-  // Specialty name.
+  // Название специализации.
   string name = 2;
 }

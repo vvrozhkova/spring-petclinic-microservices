@@ -12,18 +12,18 @@ public class OpenApiConfig {
     public OpenAPI notificationsServiceOpenApi() {
         return new OpenAPI()
             .info(new Info()
-                .title("PetClinic Notifications Service API")
+                .title("PetClinic: API сервиса уведомлений")
                 .version("4.2.0")
                 .description("""
-                    Notifications service of Spring PetClinic: maintains a notification feed and unread counter backed by Redis.
+                    Сервис уведомлений Spring PetClinic: хранит ленту уведомлений и счётчик непрочитанных на базе Redis.
 
-                    Through the API Gateway the endpoints are exposed under `/api/notification` (for example, `GET /api/notification/notifications`).
+                    Через API Gateway эндпоинты доступны под `/api/notification` (например, `GET /api/notification/notifications`).
 
-                    The service consumes Kafka events `OwnerCreated`, `PetCreated`, `VisitCreated`, `AppointmentBooked` and `AppointmentCancelled` and turns them into notifications of type `OWNER_CREATED`, `PET_CREATED`, `VISIT_CREATED`, `APPOINTMENT_BOOKED` and `APPOINTMENT_CANCELLED`. Appointment reminders produce `APPOINTMENT_REMINDER` notifications `petclinic.notifications.reminder-lead-minutes` (default 30) before the appointment.
+                    Сервис читает события Kafka `OwnerCreated`, `PetCreated`, `VisitCreated`, `AppointmentBooked` и `AppointmentCancelled` и преобразует их в уведомления типов `OWNER_CREATED`, `PET_CREATED`, `VISIT_CREATED`, `APPOINTMENT_BOOKED` и `APPOINTMENT_CANCELLED`. Напоминания о записях создают уведомления `APPOINTMENT_REMINDER` за `petclinic.notifications.reminder-lead-minutes` (по умолчанию 30) минут до записи.
 
-                    The feed keeps at most `petclinic.notifications.max-items` (default 200) most recent items, deduplicates events for `petclinic.notifications.dedupe-ttl-hours` (default 24) hours and rate-limits events per type per minute (`petclinic.notifications.rate-limit-per-minute`, default 60).
+                    Лента хранит не более `petclinic.notifications.max-items` (по умолчанию 200) последних элементов, дедуплицирует события в течение `petclinic.notifications.dedupe-ttl-hours` (по умолчанию 24) часов и ограничивает частоту событий каждого типа в минуту (`petclinic.notifications.rate-limit-per-minute`, по умолчанию 60).
 
-                    Marking an unknown notification as read is a no-op and still returns 204 No Content.
+                    Отметка неизвестного уведомления прочитанным ничего не делает и всё равно возвращает 204 No Content.
                     """));
     }
 }

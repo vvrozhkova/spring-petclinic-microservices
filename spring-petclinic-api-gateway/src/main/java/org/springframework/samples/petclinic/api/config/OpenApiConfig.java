@@ -12,25 +12,27 @@ public class OpenApiConfig {
     public OpenAPI apiGatewayOpenApi() {
         return new OpenAPI()
             .info(new Info()
-                .title("PetClinic API Gateway")
+                .title("API Gateway PetClinic")
                 .version("4.2.0")
                 .description("""
-                    API Gateway of Spring PetClinic: a Spring Cloud Gateway (WebFlux) entry point that serves the Vue.js frontend and routes requests to backend microservices.
+                    API Gateway Spring PetClinic: точка входа на Spring Cloud Gateway (WebFlux), которая раздаёт фронтенд на Vue.js и маршрутизирует запросы к backend-микросервисам.
 
-                    ## Gateway routes
-                    Each route strips the first two path segments (`/api/<service>`) before forwarding to the target service:
+                    ## Маршруты шлюза
+                    Каждый маршрут удаляет первые два сегмента пути (`/api/<service>`) перед перенаправлением в целевой сервис:
                     - `/api/customer/**` -> `customers-service`
                     - `/api/vet/**` -> `vets-service`
                     - `/api/visit/**` -> `visits-service`
                     - `/api/appointment/**` -> `appointments-service`
                     - `/api/notification/**` -> `notifications-service`
                     - `/api/genai/**` -> `genai-service`
-                    - `/api/realtime/**` -> `realtime-gateway-service` (WebSocket upgrade at `/api/realtime/ws`)
+                    - `/api/realtime/**` -> `realtime-gateway-service` (WebSocket-обновление по пути `/api/realtime/ws`)
 
-                    HTTP routes use Resilience4j circuit breakers with a fallback to `/fallback` (HTTP 503 Service Unavailable when a backend is unavailable). `POST` requests to the HTTP routes are retried once on `503 Service Unavailable`.
+                    HTTP-маршруты используют circuit breaker Resilience4j с fallback на `/fallback` (HTTP 503 Service Unavailable, если backend недоступен). Для `POST`-запросов к HTTP-маршрутам выполняется одна повторная попытка при `503 Service Unavailable`.
 
-                    ## Service documentation
-                    Every backend service publishes its own OpenAPI document at `/v3/api-docs`, Swagger UI at `/swagger-ui.html` and Scalar at `/scalar` on its own port. This document describes the gateway-specific endpoints only: the aggregated owner details endpoint and the fallback endpoint. For full request/response schemas of routed APIs, refer to the corresponding service documentation.
+                    ## Документация сервисов
+                    Единая страница навигации по документации REST и gRPC: `/docs`.
+
+                    Каждый backend-сервис публикует собственный OpenAPI-документ по пути `/v3/api-docs`, Swagger UI по пути `/swagger-ui.html` и Scalar по пути `/scalar` на своём порту. Этот документ описывает только эндпоинты шлюза: агрегированный эндпоинт данных владельца и fallback. Полные схемы запросов и ответов маршрутизируемых API смотрите в документации соответствующего сервиса.
                     """));
     }
 }

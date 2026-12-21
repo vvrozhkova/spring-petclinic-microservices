@@ -24,17 +24,17 @@ import java.util.List;
 /**
  * @author Maciej Szarlinski
  */
-@Schema(description = "Pet details with owner's visits")
+@Schema(description = "Данные питомца с его визитами")
 public record PetDetails(
-    @Schema(description = "Pet identifier", example = "1")
+    @Schema(description = "Идентификатор питомца", example = "1")
     int id,
-    @Schema(description = "Pet name", example = "Leo")
+    @Schema(description = "Кличка питомца", example = "Leo")
     String name,
-    @Schema(description = "Pet birth date", example = "2010-09-07")
+    @Schema(description = "Дата рождения питомца", example = "2010-09-07")
     String birthDate,
-    @Schema(description = "Pet type")
+    @Schema(description = "Тип питомца")
     PetType type,
-    @Schema(description = "Visits recorded for the pet")
+    @Schema(description = "Записанные визиты питомца")
     List<VisitDetails> visits) {
 
     public PetDetails {

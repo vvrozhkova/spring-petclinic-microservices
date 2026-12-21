@@ -228,7 +228,9 @@ Each service has its own specific role and communicates via REST APIs, with opti
 
 ## API documentation (Swagger UI and Scalar)
 
-Every business service publishes an OpenAPI 3 document with up-to-date endpoint descriptions, request/response schemas, validation rules and error responses (powered by springdoc-openapi 3.3.0). The same OpenAPI document is rendered by both **Swagger UI** (`/swagger-ui.html`) and **Scalar** (`/scalar`); the raw document is available at `/v3/api-docs` (JSON) and `/v3/api-docs.yaml` (YAML).
+Every business service publishes an OpenAPI 3 document with up-to-date endpoint descriptions, request/response schemas, validation rules and error responses (powered by springdoc-openapi 3.3.0). The same OpenAPI document is rendered by both **Swagger UI** (`/swagger-ui.html`) and **Scalar** (`/scalar`); the raw document is available at `/v3/api-docs` (JSON) and `/v3/api-docs.yaml` (YAML). All OpenAPI descriptions and gRPC proto comments are written in Russian.
+
+API Gateway also serves a unified Russian-language documentation navigation page at http://localhost:8080/docs that links Swagger UI, Scalar, OpenAPI JSON/YAML and grpcui for every service.
 
 The table below lists the default ports used by `docker-compose.yml` and the Helm chart:
 

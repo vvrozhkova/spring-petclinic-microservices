@@ -20,8 +20,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 /**
  * @author Maciej Szarlinski
  */
-@Schema(description = "Pet type")
+@Schema(description = "Тип питомца")
 public record PetType(
-    @Schema(description = "Pet type name", example = "cat")
+    @Schema(description = "Название типа питомца", example = "cat")
     String name) {
 }

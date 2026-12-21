@@ -6,105 +6,105 @@ option java_package = "org.springframework.samples.petclinic.grpc.customers";
 option java_multiple_files = true;
 option java_outer_classname = "CustomersProto";
 
-// Customer registry: owners, their pets and pet types.
+// Реестр клиентов: владельцы, их питомцы и типы питомцев.
 service CustomersService {
-  // Returns an owner with all of the owner's pets.
-  // owner_id must be >= 1, otherwise INVALID_ARGUMENT is returned.
-  // Returns NOT_FOUND when the owner does not exist.
+  // Возвращает владельца со всеми его питомцами.
+  // owner_id должен быть >= 1, иначе возвращается INVALID_ARGUMENT.
+  // Возвращает NOT_FOUND, если владелец не существует.
   rpc GetOwner (GetOwnerRequest) returns (Owner);
 
-  // Returns all owners with their pets. Returns an empty list when there are no owners.
+  // Возвращает всех владельцев с их питомцами. Если владельцев нет, возвращает пустой список.
   rpc ListOwners (ListOwnersRequest) returns (ListOwnersResponse);
 
-  // Creates an owner and queues an OwnerCreated event when the outbox is enabled.
-  // first_name, last_name, address, city and telephone are required;
-  // telephone must contain at most 12 digits. Violations return INVALID_ARGUMENT.
+  // Создаёт владельца и ставит событие OwnerCreated в очередь, если outbox включён.
+  // Поля first_name, last_name, address, city и telephone обязательны;
+  // telephone должен содержать не более 12 цифр. При нарушении возвращается INVALID_ARGUMENT.
   rpc CreateOwner (CreateOwnerRequest) returns (Owner);
 
-  // Adds a pet to an existing owner and queues a PetCreated event when the outbox is enabled.
-  // owner_id must be >= 1, name must not be empty, birth_date must be an ISO-8601 date
-  // (yyyy-MM-dd) or instant and must not be in the future; violations return INVALID_ARGUMENT.
-  // An unknown type_id is stored as a pet without a type.
-  // Returns NOT_FOUND when the owner does not exist.
+  // Добавляет питомца существующему владельцу и ставит событие PetCreated в очередь, если outbox включён.
+  // owner_id должен быть >= 1, name не должен быть пустым, birth_date должен быть датой ISO-8601
+  // (yyyy-MM-dd) или instant и не может быть в будущем; при нарушении возвращается INVALID_ARGUMENT.
+  // Неизвестный type_id сохраняется как питомец без типа.
+  // Возвращает NOT_FOUND, если владелец не существует.
   rpc AddPet (AddPetRequest) returns (Pet);
 }
 
-// Request to fetch one owner.
+// Запрос на получение одного владельца.
 message GetOwnerRequest {
-  // Owner identifier, must be >= 1.
+  // Идентификатор владельца, должен быть >= 1.
   int32 owner_id = 1;
 }
 
-// Request to list all owners; has no fields.
+// Запрос на получение списка всех владельцев; не содержит полей.
 message ListOwnersRequest {
 }
 
-// List of all owners.
+// Список всех владельцев.
 message ListOwnersResponse {
-  // Owners with their pets.
+  // Владельцы с их питомцами.
   repeated Owner owners = 1;
 }
 
-// Request to create an owner.
+// Запрос на создание владельца.
 message CreateOwnerRequest {
-  // Owner's first name, required.
+  // Имя владельца, обязательно.
   string first_name = 1;
-  // Owner's last name, required.
+  // Фамилия владельца, обязательно.
   string last_name = 2;
-  // Street address, required.
+  // Адрес улицы, обязательно.
   string address = 3;
-  // City, required.
+  // Город, обязательно.
   string city = 4;
-  // Telephone number: required, at most 12 digits, no fractional part.
+  // Номер телефона: обязателен, не более 12 цифр, без дробной части.
   string telephone = 5;
 }
 
-// Request to add a pet to an owner.
+// Запрос на добавление питомца владельцу.
 message AddPetRequest {
-  // Identifier of the existing owner, must be >= 1.
+  // Идентификатор существующего владельца, должен быть >= 1.
   int32 owner_id = 1;
-  // Pet name, must not be empty.
+  // Кличка питомца, не должна быть пустой.
   string name = 2;
-  // Birth date in yyyy-MM-dd format (ISO-8601 instant is also accepted); empty means unknown.
+  // Дата рождения в формате yyyy-MM-dd (ISO-8601 instant также принимается); пустая строка означает, что дата неизвестна.
   string birth_date = 3;
-  // Pet type identifier; an unknown id results in a pet without a type.
+  // Идентификатор типа питомца; при неизвестном id питомец сохраняется без типа.
   int32 type_id = 4;
 }
 
-// Owner with pets.
+// Владелец с питомцами.
 message Owner {
-  // Owner identifier assigned by the service.
+  // Идентификатор владельца, назначенный сервисом.
   int32 id = 1;
-  // Owner's first name.
+  // Имя владельца.
   string first_name = 2;
-  // Owner's last name.
+  // Фамилия владельца.
   string last_name = 3;
-  // Street address.
+  // Адрес улицы.
   string address = 4;
-  // City.
+  // Город.
   string city = 5;
-  // Telephone number.
+  // Номер телефона.
   string telephone = 6;
-  // Pets belonging to the owner.
+  // Питомцы владельца.
   repeated Pet pets = 7;
 }
 
-// Pet of an owner.
+// Питомец владельца.
 message Pet {
-  // Pet identifier assigned by the service.
+  // Идентификатор питомца, назначенный сервисом.
   int32 id = 1;
-  // Pet name.
+  // Кличка питомца.
   string name = 2;
-  // Birth date in yyyy-MM-dd format; empty when unknown.
+  // Дата рождения в формате yyyy-MM-dd; пустая строка, если дата неизвестна.
   string birth_date = 3;
-  // Pet type; not set when the pet has no known type.
+  // Тип питомца; не заполнен, если у питомца нет известного типа.
   PetType type = 4;
 }
 
-// Pet type.
+// Тип питомца.
 message PetType {
-  // Pet type identifier.
+  // Идентификатор типа питомца.
   int32 id = 1;
-  // Pet type name.
+  // Название типа питомца.
   string name = 2;
 }

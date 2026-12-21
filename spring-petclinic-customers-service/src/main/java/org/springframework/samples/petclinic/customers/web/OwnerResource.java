@@ -31,7 +31,7 @@ import java.util.Optional;
 @RequestMapping("/owners")
 @RestController
 @Timed("petclinic.owner")
-@Tag(name = "Owners", description = "Create, read and update pet owners")
+@Tag(name = "Владельцы", description = "Создание, просмотр и обновление владельцев питомцев")
 class OwnerResource {
 
     private static final Logger log = LoggerFactory.getLogger(OwnerResource.class);
@@ -47,12 +47,12 @@ class OwnerResource {
      */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Create an owner",
-        description = "Creates a new owner and emits an `OwnerCreated` event to Kafka topic `petclinic.owners`.")
+    @Operation(summary = "Создать владельца",
+        description = "Создаёт нового владельца и отправляет событие `OwnerCreated` в топик Kafka `petclinic.owners`.")
     @ApiResponses({
-        @ApiResponse(responseCode = "201", description = "Owner created",
+        @ApiResponse(responseCode = "201", description = "Владелец создан",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = Owner.class))),
-        @ApiResponse(responseCode = "400", description = "Request body is missing or invalid")
+        @ApiResponse(responseCode = "400", description = "Тело запроса отсутствует или содержит ошибки")
     })
     public Owner createOwner(@Valid @RequestBody OwnerRequest ownerRequest) {
         log.info("[request from api-gateway to customers-service] POST /owners: creating owner {}", ownerRequest);
@@ -65,15 +65,15 @@ class OwnerResource {
      * Read single Owner
      */
     @GetMapping(value = "/{ownerId}")
-    @Operation(summary = "Get an owner by ID",
-        description = "Returns the owner with their pets and pet types. If no owner exists with the given id, responds with 200 OK and an empty body.")
+    @Operation(summary = "Получить владельца по ID",
+        description = "Возвращает владельца с его питомцами и их типами. Если владельца с указанным id нет, отвечает 200 OK с пустым телом.")
     @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Owner found, or empty body when the owner does not exist",
+        @ApiResponse(responseCode = "200", description = "Владелец найден или пустое тело, если владелец не существует",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = Owner.class))),
-        @ApiResponse(responseCode = "400", description = "Invalid ownerId (must be at least 1)")
+        @ApiResponse(responseCode = "400", description = "Некорректный ownerId (должен быть не меньше 1)")
     })
     public Optional<Owner> findOwner(
-        @Parameter(description = "Owner identifier", example = "1")
+        @Parameter(description = "Идентификатор владельца", example = "1")
         @PathVariable("ownerId") @Min(1) int ownerId) {
         log.info("[request from api-gateway to customers-service] GET /owners/{}: finding owner", ownerId);
         Optional<Owner> owner = ownerService.findOwner(ownerId);
@@ -89,10 +89,10 @@ class OwnerResource {
      * Read List of Owners
      */
     @GetMapping
-    @Operation(summary = "List all owners",
-        description = "Returns all owners, each with their pets sorted by name.")
+    @Operation(summary = "Список всех владельцев",
+        description = "Возвращает всех владельцев с их питомцами, отсортированными по имени.")
     @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Owners returned",
+        @ApiResponse(responseCode = "200", description = "Список владельцев возвращён",
             content = @Content(mediaType = "application/json",
                 array = @ArraySchema(schema = @Schema(implementation = Owner.class))))
     })
@@ -108,15 +108,15 @@ class OwnerResource {
      */
     @PutMapping(value = "/{ownerId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Update an owner",
-        description = "Replaces the owner's contact details. Returns 404 if the owner does not exist.")
+    @Operation(summary = "Обновить данные владельца",
+        description = "Заменяет контактные данные владельца. Возвращает 404, если владелец не существует.")
     @ApiResponses({
-        @ApiResponse(responseCode = "204", description = "Owner updated"),
-        @ApiResponse(responseCode = "400", description = "Request body is missing or invalid"),
-        @ApiResponse(responseCode = "404", description = "Owner not found")
+        @ApiResponse(responseCode = "204", description = "Владелец обновлён"),
+        @ApiResponse(responseCode = "400", description = "Тело запроса отсутствует или содержит ошибки"),
+        @ApiResponse(responseCode = "404", description = "Владелец не найден")
     })
     public void updateOwner(
-        @Parameter(description = "Owner identifier", example = "1")
+        @Parameter(description = "Идентификатор владельца", example = "1")
         @PathVariable("ownerId") @Min(1) int ownerId,
         @Valid @RequestBody OwnerRequest ownerRequest) {
         log.info("[request from api-gateway to customers-service] PUT /owners/{}: updating owner {}", ownerId, ownerRequest);

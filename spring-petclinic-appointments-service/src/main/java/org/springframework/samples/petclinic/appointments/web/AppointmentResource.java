@@ -31,7 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/appointments")
 @Timed("petclinic.appointment")
-@Tag(name = "Appointments", description = "Book and cancel veterinary appointments using slot holds")
+@Tag(name = "Записи", description = "Бронирование и отмена записей к ветеринару через временную бронь слотов")
 class AppointmentResource {
 
     private static final Logger log = LoggerFactory.getLogger(AppointmentResource.class);
@@ -44,14 +44,14 @@ class AppointmentResource {
 
     @PostMapping("/holds")
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Hold an appointment slot",
-        description = "Reserves a `(vetId, date, time)` slot in Redis for `petclinic.appointments.hold-ttl-seconds` (default 300 seconds). "
-            + "Returns a `holdId` that must be confirmed with `POST /appointments` before it expires.")
+    @Operation(summary = "Забронировать слот записи",
+        description = "Резервирует слот `(vetId, date, time)` в Redis на время `petclinic.appointments.hold-ttl-seconds` (по умолчанию 300 секунд). "
+            + "Возвращает `holdId`, который нужно подтвердить через `POST /appointments` до истечения срока.")
     @ApiResponses({
-        @ApiResponse(responseCode = "201", description = "Slot held",
+        @ApiResponse(responseCode = "201", description = "Слот забронирован",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = HoldResponse.class))),
-        @ApiResponse(responseCode = "400", description = "Request body is missing or invalid"),
-        @ApiResponse(responseCode = "409", description = "Slot is already booked or temporarily held by another owner")
+        @ApiResponse(responseCode = "400", description = "Тело запроса отсутствует или содержит ошибки"),
+        @ApiResponse(responseCode = "409", description = "Слот уже занят или временно забронирован другим владельцем")
     })
     public HoldResponse createHold(@Valid @RequestBody HoldRequest request) {
         log.info("[request from api-gateway to appointments-service] POST /appointments/holds: creating hold {}", request);
@@ -62,15 +62,15 @@ class AppointmentResource {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Confirm a slot hold and book the appointment",
-        description = "Confirms an active hold, creates a `BOOKED` appointment and emits an `AppointmentBooked` event to Kafka topic `petclinic.appointments`. "
-            + "The hold is released after confirmation.")
+    @Operation(summary = "Подтвердить бронь слота и создать запись",
+        description = "Подтверждает активную бронь, создаёт запись со статусом `BOOKED` и отправляет событие `AppointmentBooked` в топик Kafka `petclinic.appointments`. "
+            + "После подтверждения бронь освобождается.")
     @ApiResponses({
-        @ApiResponse(responseCode = "201", description = "Appointment booked",
+        @ApiResponse(responseCode = "201", description = "Запись создана",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = Appointment.class))),
-        @ApiResponse(responseCode = "400", description = "Request body is missing or invalid"),
-        @ApiResponse(responseCode = "409", description = "Slot is already booked"),
-        @ApiResponse(responseCode = "410", description = "Hold not found or expired")
+        @ApiResponse(responseCode = "400", description = "Тело запроса отсутствует или содержит ошибки"),
+        @ApiResponse(responseCode = "409", description = "Слот уже занят"),
+        @ApiResponse(responseCode = "410", description = "Бронь не найдена или истекла")
     })
     public Appointment confirmHold(@Valid @RequestBody BookAppointmentRequest request) {
         log.info("[request from api-gateway to appointments-service] POST /appointments: confirming hold {}", request);
@@ -80,57 +80,57 @@ class AppointmentResource {
     }
 
     @GetMapping
-    @Operation(summary = "Get a vet's schedule for a date",
-        description = "Returns `BOOKED` appointments for the vet on the given date ordered by appointment time. The response is cached for `petclinic.appointments.schedule-cache-ttl-seconds` (default 60 seconds).")
+    @Operation(summary = "Расписание ветеринара на дату",
+        description = "Возвращает записи со статусом `BOOKED` для ветеринара на указанную дату, упорядоченные по времени. Ответ кэшируется на `petclinic.appointments.schedule-cache-ttl-seconds` (по умолчанию 60 секунд).")
     @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Schedule returned",
+        @ApiResponse(responseCode = "200", description = "Расписание возвращено",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = ScheduleResponse.class))),
-        @ApiResponse(responseCode = "400", description = "Invalid vetId or date parameter")
+        @ApiResponse(responseCode = "400", description = "Некорректный параметр vetId или date")
     })
     public ScheduleResponse getSchedule(
-        @Parameter(description = "Vet identifier", example = "1")
+        @Parameter(description = "Идентификатор ветеринара", example = "1")
         @RequestParam @Min(1) int vetId,
-        @Parameter(description = "Schedule date in yyyy-MM-dd format", example = "2026-12-21")
+        @Parameter(description = "Дата расписания в формате yyyy-MM-dd", example = "2026-12-21")
         @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
         return appointmentService.getSchedule(vetId, date);
     }
 
     @GetMapping("/{appointmentId}")
-    @Operation(summary = "Get an appointment by ID",
-        description = "Returns the appointment regardless of its status (`BOOKED` or `CANCELLED`).")
+    @Operation(summary = "Получить запись по ID",
+        description = "Возвращает запись независимо от её статуса (`BOOKED` или `CANCELLED`).")
     @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Appointment returned",
+        @ApiResponse(responseCode = "200", description = "Запись возвращена",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = Appointment.class))),
-        @ApiResponse(responseCode = "400", description = "Invalid appointmentId (must be at least 1)"),
-        @ApiResponse(responseCode = "404", description = "Appointment not found")
+        @ApiResponse(responseCode = "400", description = "Некорректный appointmentId (должен быть не меньше 1)"),
+        @ApiResponse(responseCode = "404", description = "Запись не найдена")
     })
     public Appointment getAppointment(
-        @Parameter(description = "Appointment identifier", example = "1")
+        @Parameter(description = "Идентификатор записи", example = "1")
         @PathVariable @Min(1) int appointmentId) {
         return appointmentService.getAppointment(appointmentId);
     }
 
     @DeleteMapping("/{appointmentId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Cancel an appointment",
-        description = "Marks the appointment as `CANCELLED` and emits an `AppointmentCancelled` event to Kafka topic `petclinic.appointments`. "
-            + "Cancelling an already cancelled appointment is idempotent and still returns 204 No Content. "
-            + "Optional name query parameters are used only to fill in display names that are missing on the stored appointment.")
+    @Operation(summary = "Отменить запись",
+        description = "Переводит запись в статус `CANCELLED` и отправляет событие `AppointmentCancelled` в топик Kafka `petclinic.appointments`. "
+            + "Повторная отмена уже отменённой записи идемпотентна и также возвращает 204 No Content. "
+            + "Необязательные query-параметры с именами используются только для заполнения отображаемых имён, которых нет в сохранённой записи.")
     @ApiResponses({
-        @ApiResponse(responseCode = "204", description = "Appointment cancelled (or already cancelled)"),
-        @ApiResponse(responseCode = "400", description = "Invalid appointmentId (must be at least 1)"),
-        @ApiResponse(responseCode = "404", description = "Appointment not found")
+        @ApiResponse(responseCode = "204", description = "Запись отменена (или уже была отменена)"),
+        @ApiResponse(responseCode = "400", description = "Некорректный appointmentId (должен быть не меньше 1)"),
+        @ApiResponse(responseCode = "404", description = "Запись не найдена")
     })
     public void cancelAppointment(
-        @Parameter(description = "Appointment identifier", example = "1")
+        @Parameter(description = "Идентификатор записи", example = "1")
         @PathVariable @Min(1) int appointmentId,
-        @Parameter(description = "Vet display name used if the stored appointment has none", example = "James Carter")
+        @Parameter(description = "Отображаемое имя ветеринара, если оно не сохранено в записи", example = "James Carter")
         @RequestParam(required = false) String vetName,
-        @Parameter(description = "Pet display name used if the stored appointment has none", example = "Leo")
+        @Parameter(description = "Отображаемое имя питомца, если оно не сохранено в записи", example = "Leo")
         @RequestParam(required = false) String petName,
-        @Parameter(description = "Owner display name used if the stored appointment has none", example = "George Franklin")
+        @Parameter(description = "Отображаемое имя владельца, если оно не сохранено в записи", example = "George Franklin")
         @RequestParam(required = false) String ownerName,
-        @Parameter(description = "Pet type display name used if the stored appointment has none", example = "cat")
+        @Parameter(description = "Отображаемое название типа питомца, если оно не сохранено в записи", example = "cat")
         @RequestParam(required = false) String petType) {
         log.info("[request from api-gateway to appointments-service] DELETE /appointments/{}: cancelling appointment", appointmentId);
         appointmentService.cancel(appointmentId, vetName, petName, ownerName, petType);

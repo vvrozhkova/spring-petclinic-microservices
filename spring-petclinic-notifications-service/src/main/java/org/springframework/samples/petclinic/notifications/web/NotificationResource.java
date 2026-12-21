@@ -23,7 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/notifications")
 @Timed("petclinic.notification")
-@Tag(name = "Notifications", description = "Read the notification feed and mark notifications as read")
+@Tag(name = "Уведомления", description = "Просмотр ленты уведомлений и отметка уведомлений прочитанными")
 class NotificationResource {
 
     private static final Logger log = LoggerFactory.getLogger(NotificationResource.class);
@@ -35,10 +35,10 @@ class NotificationResource {
     }
 
     @GetMapping
-    @Operation(summary = "Get notification feed",
-        description = "Returns the most recent notifications (newest first, limited by `petclinic.notifications.max-items`, default 200) together with the current unread count.")
+    @Operation(summary = "Получить ленту уведомлений",
+        description = "Возвращает последние уведомления (сначала новые, не более `petclinic.notifications.max-items`, по умолчанию 200) вместе с текущим количеством непрочитанных.")
     @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Notification feed returned",
+        @ApiResponse(responseCode = "200", description = "Лента уведомлений возвращена",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = NotificationFeed.class)))
     })
     public NotificationFeed getNotifications() {
@@ -49,10 +49,10 @@ class NotificationResource {
     }
 
     @GetMapping("/unread-count")
-    @Operation(summary = "Get unread notification count",
-        description = "Returns the current number of unread notifications.")
+    @Operation(summary = "Получить количество непрочитанных уведомлений",
+        description = "Возвращает текущее количество непрочитанных уведомлений.")
     @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Unread count returned",
+        @ApiResponse(responseCode = "200", description = "Количество непрочитанных возвращено",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = UnreadCountResponse.class)))
     })
     public UnreadCountResponse getUnreadCount() {
@@ -64,14 +64,14 @@ class NotificationResource {
 
     @PostMapping("/{id}/read")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Mark a notification as read",
-        description = "Marks the notification with the given id as read and decrements the unread counter if it was unread. "
-            + "If the id is unknown the operation is a no-op; the endpoint always returns 204 No Content.")
+    @Operation(summary = "Отметить уведомление прочитанным",
+        description = "Отмечает уведомление с указанным id прочитанным и уменьшает счётчик непрочитанных, если оно было непрочитано. "
+            + "Если id неизвестен, операция ничего не делает; эндпоинт всегда возвращает 204 No Content.")
     @ApiResponses({
-        @ApiResponse(responseCode = "204", description = "Notification marked as read (or ignored when unknown)")
+        @ApiResponse(responseCode = "204", description = "Уведомление отмечено прочитанным (или проигнорировано, если не найдено)")
     })
     public void markNotificationRead(
-        @Parameter(description = "Notification identifier", example = "3f1c2a9e-7b8d-4f0a-9c1e-2d3b4a5c6d7e")
+        @Parameter(description = "Идентификатор уведомления", example = "3f1c2a9e-7b8d-4f0a-9c1e-2d3b4a5c6d7e")
         @PathVariable String id) {
         log.info("[request from api-gateway to notifications-service] POST /notifications/{}/read: marking notification read", id);
         notificationService.markNotificationRead(id);
@@ -80,10 +80,10 @@ class NotificationResource {
 
     @PostMapping("/read")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Mark all notifications as read",
-        description = "Marks every notification in the feed as read and resets the unread counter to zero.")
+    @Operation(summary = "Отметить все уведомления прочитанными",
+        description = "Отмечает все уведомления в ленте прочитанными и сбрасывает счётчик непрочитанных в ноль.")
     @ApiResponses({
-        @ApiResponse(responseCode = "204", description = "All notifications marked as read")
+        @ApiResponse(responseCode = "204", description = "Все уведомления отмечены прочитанными")
     })
     public void markAllRead() {
         log.info("[request from api-gateway to notifications-service] POST /notifications/read: marking all notifications read");
@@ -91,9 +91,9 @@ class NotificationResource {
         log.info("[response from notifications-service to api-gateway] POST /notifications/read: all notifications marked read (204 No Content)");
     }
 
-    @Schema(description = "Unread notification count")
+    @Schema(description = "Количество непрочитанных уведомлений")
     public record UnreadCountResponse(
-        @Schema(description = "Number of unread notifications", example = "5")
+        @Schema(description = "Количество непрочитанных уведомлений", example = "5")
         long unreadCount) {
     }
 }
