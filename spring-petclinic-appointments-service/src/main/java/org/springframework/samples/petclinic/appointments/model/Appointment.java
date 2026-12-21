@@ -10,6 +10,8 @@ import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 
+import org.springframework.core.style.ToStringCreator;
+
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
@@ -170,5 +172,23 @@ public class Appointment {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    @Override
+    public String toString() {
+        return new ToStringCreator(this)
+            .append("id", this.id)
+            .append("vetId", this.vetId)
+            .append("vetName", this.vetName)
+            .append("ownerId", this.ownerId)
+            .append("ownerName", this.ownerName)
+            .append("petId", this.petId)
+            .append("petName", this.petName)
+            .append("petType", this.petType)
+            .append("appointmentDate", this.appointmentDate)
+            .append("appointmentTime", this.appointmentTime)
+            .append("description", this.description)
+            .append("status", this.status)
+            .toString();
     }
 }

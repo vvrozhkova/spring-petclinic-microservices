@@ -57,7 +57,10 @@ class PetResource {
 
     @GetMapping("/petTypes")
     public List<PetType> getPetTypes() {
-        return petRepository.findPetTypes();
+        log.info("[request from api-gateway to customers-service] GET /petTypes: listing pet types");
+        List<PetType> petTypes = petRepository.findPetTypes();
+        log.info("[response from customers-service to api-gateway] GET /petTypes: pet types listed {}", petTypes);
+        return petTypes;
     }
 
     @PostMapping("/owners/{ownerId}/pets")
@@ -67,6 +70,7 @@ class PetResource {
         @RequestBody @Valid PetRequest petRequest,
         @PathVariable("ownerId") @Min(1) int ownerId) {
 
+        log.info("[request from api-gateway to customers-service] POST /owners/{}/pets: creating pet {}", ownerId, petRequest);
         Owner owner = ownerRepository.findById(ownerId)
             .orElseThrow(() -> new ResourceNotFoundException("Owner " + ownerId + " not found"));
 
@@ -83,6 +87,8 @@ class PetResource {
         data.put("birthDate", saved.getBirthDate() == null ? null
             : saved.getBirthDate().toInstant().atZone(ZoneId.systemDefault()).toLocalDate().toString());
         outboxService.enqueue(EventTopics.PETS, "Pet", String.valueOf(saved.getId()), "PetCreated", data);
+        log.info("[database] Saved pet; [kafka:{}] queued PetCreated event: {}", EventTopics.PETS, saved);
+        log.info("[response from customers-service to api-gateway] POST /owners/{}/pets: pet created {}", ownerId, saved);
         return saved;
     }
 
@@ -90,8 +96,11 @@ class PetResource {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void processUpdateForm(@Valid @RequestBody PetRequest petRequest,
                                   @PathVariable("petId") @Min(1) int petId) {
+        log.info("[request from api-gateway to customers-service] PUT /owners/*/pets/{}: updating pet {}", petId, petRequest);
         Pet pet = findPetById(petId);
-        save(pet, petRequest);
+        Pet saved = save(pet, petRequest);
+        log.info("[database] Saved pet: {}", saved);
+        log.info("[response from customers-service to api-gateway] PUT /owners/*/pets/{}: pet updated (204 No Content)", petId);
     }
 
     private Pet save(final Pet pet, final PetRequest petRequest) {
@@ -102,14 +111,16 @@ class PetResource {
         petRepository.findPetTypeById(petRequest.typeId())
             .ifPresent(pet::setType);
 
-        log.info("Saving pet {}", pet);
         return petRepository.save(pet);
     }
 
     @GetMapping("owners/*/pets/{petId}")
     public PetDetails findPet(@PathVariable("petId") int petId) {
+        log.info("[request from api-gateway to customers-service] GET /owners/*/pets/{}: finding pet", petId);
         Pet pet = findPetById(petId);
-        return new PetDetails(pet);
+        PetDetails details = new PetDetails(pet);
+        log.info("[response from customers-service to api-gateway] GET /owners/*/pets/{}: pet found {}", petId, details);
+        return details;
     }
 
 

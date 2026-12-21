@@ -33,9 +33,11 @@ public class OutboxPublisher {
                 kafkaTemplate.send(event.getTopic(), event.getAggregateId(), event.getPayload()).get(5, TimeUnit.SECONDS);
                 event.setPublishedAt(Instant.now());
                 repository.save(event);
+                LOG.info("[kafka:{}] Published outbox event {} of type {} for aggregate {}",
+                    event.getTopic(), event.getEventId(), event.getEventType(), event.getAggregateId());
             } catch (Exception ex) {
-                LOG.warn("Failed to publish outbox event {} of type {} to topic {}, will retry: {}",
-                    event.getEventId(), event.getEventType(), event.getTopic(), ex.toString());
+                LOG.warn("[kafka:{}] Failed to publish outbox event {} of type {} for aggregate {}, will retry: {}",
+                    event.getTopic(), event.getEventId(), event.getEventType(), event.getAggregateId(), ex.toString());
                 break;
             }
         }

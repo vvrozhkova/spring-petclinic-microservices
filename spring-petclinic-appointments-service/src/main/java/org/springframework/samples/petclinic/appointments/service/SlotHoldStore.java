@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.springframework.core.style.ToStringCreator;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.stereotype.Component;
@@ -99,6 +100,23 @@ public class SlotHoldStore {
 
         public boolean isExpired() {
             return Instant.now().toEpochMilli() > expiresAtMillis;
+        }
+
+        @Override
+        public String toString() {
+            return new ToStringCreator(this)
+                .append("holdId", this.holdId)
+                .append("vetId", this.vetId)
+                .append("vetName", this.vetName)
+                .append("ownerId", this.ownerId)
+                .append("ownerName", this.ownerName)
+                .append("petId", this.petId)
+                .append("petName", this.petName)
+                .append("petType", this.petType)
+                .append("date", this.date)
+                .append("time", this.time)
+                .append("expiresAt", Instant.ofEpochMilli(this.expiresAtMillis))
+                .toString();
         }
     }
 }

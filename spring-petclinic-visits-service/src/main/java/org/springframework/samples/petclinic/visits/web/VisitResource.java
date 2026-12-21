@@ -69,7 +69,7 @@ class VisitResource {
         @PathVariable("petId") @Min(1) int petId) {
 
         visit.setPetId(petId);
-        log.info("Saving visit {}", visit);
+        log.info("[request from api-gateway to visits-service] POST /owners/*/pets/{}/visits: creating visit {}", petId, visit);
         Visit saved = visitRepository.save(visit);
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("visitId", saved.getId());
@@ -78,18 +78,26 @@ class VisitResource {
             : saved.getDate().toInstant().atZone(ZoneId.systemDefault()).toLocalDate().toString());
         data.put("description", saved.getDescription());
         outboxService.enqueue(EventTopics.VISITS, "Visit", String.valueOf(saved.getId()), "VisitCreated", data);
+        log.info("[database] Saved visit; [kafka:{}] queued VisitCreated event: {}", EventTopics.VISITS, saved);
+        log.info("[response from visits-service to api-gateway] POST /owners/*/pets/{}/visits: visit created {}", petId, saved);
         return saved;
     }
 
     @GetMapping("owners/*/pets/{petId}/visits")
     public List<Visit> read(@PathVariable("petId") @Min(1) int petId) {
-        return visitRepository.findByPetId(petId);
+        log.info("[request from api-gateway to visits-service] GET /owners/*/pets/{}/visits: listing visits", petId);
+        List<Visit> visits = visitRepository.findByPetId(petId);
+        log.info("[response from visits-service to api-gateway] GET /owners/*/pets/{}/visits: visits listed {}", petId, visits);
+        return visits;
     }
 
     @GetMapping("pets/visits")
     public Visits read(@RequestParam("petId") List<Integer> petIds) {
+        log.info("[request from api-gateway to visits-service] GET /pets/visits: listing visits for pets {}", petIds);
         final List<Visit> byPetIdIn = visitRepository.findByPetIdIn(petIds);
-        return new Visits(byPetIdIn);
+        Visits visits = new Visits(byPetIdIn);
+        log.info("[response from visits-service to api-gateway] GET /pets/visits: visits listed {}", visits);
+        return visits;
     }
 
     record Visits(
