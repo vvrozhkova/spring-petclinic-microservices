@@ -1,9 +1,12 @@
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
 
 import { jsonRequest, request, requireArray, requireObject } from '../api/client.js';
+import { createScheduleRealtimeClient } from '../api/realtime.js';
 import { clearError, reportError } from '../state/errors.js';
 import { today } from '../utils/dates.js';
 import { useSubmission } from '../utils/useSubmission.js';
+
+const REALTIME_RELOAD_DEBOUNCE_MS = 300;
 
 function formatLocalDate(value) {
     if (!value) {
@@ -43,10 +46,26 @@ export const AppointmentsPage = {
         const cancellingId = ref(null);
         const bookingSubmission = useSubmission();
         const cancelSubmission = useSubmission();
+        const connectionStatus = ref('connecting');
 
         let initialController = null;
         let scheduleController = null;
+        let realtimeReloadTimer = null;
         let unmounted = false;
+
+        const realtime = createScheduleRealtimeClient({
+            onStatusChange: (status) => {
+                if (!unmounted) {
+                    connectionStatus.value = status;
+                }
+            },
+            onScheduleChanged: () => {
+                queueRealtimeScheduleReload();
+            },
+            onResync: () => {
+                queueRealtimeScheduleReload(0);
+            }
+        });
 
         const selectedOwner = computed(() => owners.value.find(
             (owner) => String(owner.id) === String(booking.ownerId)) || null);
@@ -55,6 +74,18 @@ export const AppointmentsPage = {
             ? vetName(selectedVetId.value)
             : 'Select veterinarian');
         const formattedSelectedDate = computed(() => formatLocalDate(selectedDate.value));
+        const connectionStatusLabel = computed(() => {
+            if (connectionStatus.value === 'live') {
+                return 'Live';
+            }
+            if (connectionStatus.value === 'reconnecting') {
+                return 'Reconnecting';
+            }
+            if (connectionStatus.value === 'connecting') {
+                return 'Connecting';
+            }
+            return 'Offline';
+        });
         const canBook = computed(() => Boolean(
             selectedVetId.value && selectedDate.value && booking.ownerId && booking.petId && booking.time));
 
@@ -136,7 +167,7 @@ export const AppointmentsPage = {
             }
         }
 
-        async function loadSchedule() {
+        async function loadSchedule({ quiet = false } = {}) {
             if (!selectedVetId.value || !selectedDate.value) {
                 appointments.value = [];
                 return;
@@ -145,10 +176,12 @@ export const AppointmentsPage = {
             scheduleController?.abort();
             const controller = new AbortController();
             scheduleController = controller;
-            confirmingId.value = null;
-            scheduleLoading.value = true;
-            scheduleFailed.value = false;
-            scheduleFailure.value = null;
+            if (!quiet) {
+                confirmingId.value = null;
+                scheduleLoading.value = true;
+                scheduleFailed.value = false;
+                scheduleFailure.value = null;
+            }
 
             try {
                 const query = new URLSearchParams({
@@ -160,9 +193,11 @@ export const AppointmentsPage = {
                     'Appointment schedule could not be loaded.');
                 if (scheduleController === controller) {
                     appointments.value = requireArray(schedule.appointments, 'Appointment schedule could not be loaded.');
+                    scheduleFailed.value = false;
+                    scheduleFailure.value = null;
                 }
             } catch (error) {
-                if (!controller.signal.aborted && scheduleController === controller) {
+                if (!controller.signal.aborted && scheduleController === controller && !quiet) {
                     appointments.value = [];
                     scheduleFailed.value = true;
                     scheduleFailure.value = error;
@@ -177,8 +212,30 @@ export const AppointmentsPage = {
             }
         }
 
+        function cancelPendingRealtimeReload() {
+            if (realtimeReloadTimer) {
+                clearTimeout(realtimeReloadTimer);
+                realtimeReloadTimer = null;
+            }
+        }
+
+        function queueRealtimeScheduleReload(delay = REALTIME_RELOAD_DEBOUNCE_MS) {
+            if (unmounted) {
+                return;
+            }
+            cancelPendingRealtimeReload();
+            realtimeReloadTimer = setTimeout(() => {
+                realtimeReloadTimer = null;
+                if (!unmounted) {
+                    loadSchedule({ quiet: true });
+                }
+            }, delay);
+        }
+
         function onFilterChange() {
             clearMessages();
+            cancelPendingRealtimeReload();
+            realtime.subscribe(selectedVetId.value, selectedDate.value);
             loadSchedule();
         }
 
@@ -331,6 +388,8 @@ export const AppointmentsPage = {
                 vets.value = loadedVets;
                 owners.value = loadedOwners;
                 setDefaultSelections();
+                realtime.subscribe(selectedVetId.value, selectedDate.value);
+                realtime.connect();
                 await loadSchedule();
             } catch (error) {
                 if (!signal.aborted) {
@@ -346,6 +405,8 @@ export const AppointmentsPage = {
 
         onUnmounted(() => {
             unmounted = true;
+            cancelPendingRealtimeReload();
+            realtime.disconnect();
             initialController?.abort();
             scheduleController?.abort();
         });
@@ -360,6 +421,8 @@ export const AppointmentsPage = {
             ownerPets,
             selectedVetName,
             formattedSelectedDate,
+            connectionStatus,
+            connectionStatusLabel,
             canBook,
             loading,
             failed,
@@ -419,7 +482,13 @@ export const AppointmentsPage = {
                 <div class="row g-4">
                     <div class="col-lg-8">
                         <div class="appointments-panel">
-                            <h3>Schedule</h3>
+                            <div class="appointments-panel-header">
+                                <h3>Schedule</h3>
+                                <span class="realtime-status" :class="'realtime-status--' + connectionStatus" role="status" aria-live="polite">
+                                    <span class="realtime-status-dot" aria-hidden="true"></span>
+                                    {{ connectionStatusLabel }}
+                                </span>
+                            </div>
                             <loading-spinner v-if="scheduleLoading"></loading-spinner>
                             <load-failure v-else-if="scheduleFailed" :error="scheduleFailure" resource="Appointment schedule"></load-failure>
                             <div v-else-if="!appointments.length" class="appointment-empty">

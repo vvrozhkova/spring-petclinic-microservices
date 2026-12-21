@@ -258,6 +258,59 @@ hr {
   }
 }
 
+.appointments-panel-header {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: space-between;
+  margin-bottom: 15px;
+
+  h3 {
+    margin-bottom: 0;
+  }
+}
+
+.realtime-status {
+  align-items: center;
+  border: 1px solid lighten($spring-brown, 55%);
+  color: $spring-grey;
+  display: inline-flex;
+  font-family: "montserratregular", sans-serif;
+  font-size: 11px;
+  gap: 6px;
+  letter-spacing: 0.04em;
+  padding: 3px 9px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.realtime-status-dot {
+  background-color: $spring-grey;
+  border-radius: 50%;
+  height: 7px;
+  width: 7px;
+}
+
+.realtime-status--live {
+  border-color: lighten($spring-green, 35%);
+  color: darken($spring-green, 10%);
+
+  .realtime-status-dot {
+    background-color: $spring-green;
+  }
+}
+
+.realtime-status--connecting,
+.realtime-status--reconnecting {
+  border-color: #f0d58c;
+  color: #9a6b00;
+
+  .realtime-status-dot {
+    background-color: #d39e00;
+  }
+}
+
 .appointments-table {
   margin-bottom: 0;
 
