@@ -57,7 +57,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @Timed("petclinic.visit")
-@Tag(name = "Visits", description = "Record and query clinic visits for pets")
+@Tag(name = "Визиты", description = "Создание и просмотр визитов питомцев в клинику")
 class VisitResource {
 
     private static final Logger log = LoggerFactory.getLogger(VisitResource.class);
@@ -73,20 +73,20 @@ class VisitResource {
     @PostMapping("owners/{ownerId}/pets/{petId}/visits")
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
-    @Operation(summary = "Create a visit",
-        description = "Records a visit for the given pet and emits a `VisitCreated` event to Kafka topic `petclinic.visits`. "
-            + "`petId` is taken from the path and overrides any `petId` in the request body; `ownerId` is accepted in the path but not used. "
-            + "If `date` is omitted, the current date is used.")
+    @Operation(summary = "Создать визит",
+        description = "Создаёт визит для указанного питомца и отправляет событие `VisitCreated` в топик Kafka `petclinic.visits`. "
+            + "`petId` берётся из пути и переопределяет `petId` в теле запроса; `ownerId` принимается в пути, но не используется. "
+            + "Если `date` не указана, используется текущая дата.")
     @ApiResponses({
-        @ApiResponse(responseCode = "201", description = "Visit created",
+        @ApiResponse(responseCode = "201", description = "Визит создан",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = Visit.class))),
-        @ApiResponse(responseCode = "400", description = "Request body or petId is invalid")
+        @ApiResponse(responseCode = "400", description = "Тело запроса или petId содержит ошибки")
     })
     public Visit create(
         @Valid @RequestBody Visit visit,
-        @Parameter(description = "Pet identifier", example = "1")
+        @Parameter(description = "Идентификатор питомца", example = "1")
         @PathVariable("petId") @Min(1) int petId,
-        @Parameter(description = "Owner identifier from the path; not used by this operation", example = "1")
+        @Parameter(description = "Идентификатор владельца из пути; не используется в этой операции", example = "1")
         @PathVariable("ownerId") int ownerId) {
 
         visit.setPetId(petId);
@@ -105,18 +105,18 @@ class VisitResource {
     }
 
     @GetMapping("owners/{ownerId}/pets/{petId}/visits")
-    @Operation(summary = "List visits for a pet",
-        description = "Returns all visits recorded for the pet. `ownerId` is accepted in the path but not used.")
+    @Operation(summary = "Список визитов питомца",
+        description = "Возвращает все визиты, записанные для питомца. `ownerId` принимается в пути, но не используется.")
     @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Visits returned",
+        @ApiResponse(responseCode = "200", description = "Список визитов возвращён",
             content = @Content(mediaType = "application/json",
                 array = @ArraySchema(schema = @Schema(implementation = Visit.class)))),
-        @ApiResponse(responseCode = "400", description = "Invalid petId (must be at least 1)")
+        @ApiResponse(responseCode = "400", description = "Некорректный petId (должен быть не меньше 1)")
     })
     public List<Visit> read(
-        @Parameter(description = "Pet identifier", example = "1")
+        @Parameter(description = "Идентификатор питомца", example = "1")
         @PathVariable("petId") @Min(1) int petId,
-        @Parameter(description = "Owner identifier from the path; not used by this operation", example = "1")
+        @Parameter(description = "Идентификатор владельца из пути; не используется в этой операции", example = "1")
         @PathVariable("ownerId") int ownerId) {
         log.info("[request from api-gateway to visits-service] GET /owners/*/pets/{}/visits: listing visits", petId);
         List<Visit> visits = visitRepository.findByPetId(petId);
@@ -125,15 +125,15 @@ class VisitResource {
     }
 
     @GetMapping("pets/visits")
-    @Operation(summary = "List visits for multiple pets",
-        description = "Returns a wrapper containing visits for all requested pet ids. Pass `petId` multiple times (`petId=1&petId=2`) or comma-separated (`petId=1,2`).")
+    @Operation(summary = "Список визитов для нескольких питомцев",
+        description = "Возвращает обёртку со списком визитов для всех указанных идентификаторов питомцев. Передавайте `petId` несколько раз (`petId=1&petId=2`) или через запятую (`petId=1,2`).")
     @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Visits returned",
+        @ApiResponse(responseCode = "200", description = "Список визитов возвращён",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = Visits.class))),
-        @ApiResponse(responseCode = "400", description = "Missing or invalid petId parameter")
+        @ApiResponse(responseCode = "400", description = "Параметр petId отсутствует или содержит ошибки")
     })
     public Visits read(
-        @Parameter(description = "Pet identifiers to fetch visits for", example = "1,2")
+        @Parameter(description = "Идентификаторы питомцев, для которых запрашиваются визиты", example = "1,2")
         @RequestParam("petId") List<Integer> petIds) {
         log.info("[request from api-gateway to visits-service] GET /pets/visits: listing visits for pets {}", petIds);
         final List<Visit> byPetIdIn = visitRepository.findByPetIdIn(petIds);
@@ -142,9 +142,9 @@ class VisitResource {
         return visits;
     }
 
-    @Schema(description = "Wrapper object containing a list of visits")
+    @Schema(description = "Обёртка со списком визитов")
     record Visits(
-        @Schema(description = "Visits matching the requested pet ids")
+        @Schema(description = "Визиты для запрошенных идентификаторов питомцев")
         List<Visit> items
     ) {
     }

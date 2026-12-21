@@ -12,16 +12,16 @@ public class OpenApiConfig {
     public OpenAPI genaiServiceOpenApi() {
         return new OpenAPI()
             .info(new Info()
-                .title("PetClinic GenAI Service API")
+                .title("PetClinic: API GenAI-сервиса")
                 .version("4.2.0")
                 .description("""
-                    GenAI service of Spring PetClinic: AI assistant that answers questions about veterinarians, owners, pets and visits, and can perform actions on the user's behalf.
+                    GenAI-сервис Spring PetClinic: ИИ-помощник, который отвечает на вопросы о ветеринарах, владельцах, питомцах и визитах и может выполнять действия от имени пользователя.
 
-                    Through the API Gateway the endpoint is exposed at `/api/genai/chatclient`.
+                    Через API Gateway эндпоинт доступен по пути `/api/genai/chatclient`.
 
-                    `POST /chatclient` accepts the user message in the request body (the web UI sends a JSON string with `Content-Type: application/json`, for example `"Hello"`; a raw `text/plain` body is also accepted) and returns a plain-text LLM answer. The assistant is configured with Spring AI `ChatClient`, conversation memory (all requests share the `default` conversation id), and tools that can list owners, create owners, list vets, and add pets to owners by calling the customers and vets services.
+                    `POST /chatclient` принимает сообщение пользователя в теле запроса (веб-интерфейс отправляет JSON-строку с `Content-Type: application/json`, например `"Привет"`; необработанное тело `text/plain` также принимается) и возвращает ответ LLM в виде обычного текста. Помощник настроен с помощью Spring AI `ChatClient`, памяти диалога (все запросы используют общий идентификатор диалога `default`) и инструментов, которые могут получать списки владельцев и ветеринаров, создавать владельцев и добавлять питомцев владельцам, обращаясь к сервисам клиентов и ветеринаров.
 
-                    If the LLM call fails, the service still responds with 200 OK and the fallback text `Chat is currently unavailable. Please try again later.`.
+                    Если вызов LLM завершается ошибкой, сервис всё равно отвечает 200 OK и запасным текстом `Chat is currently unavailable. Please try again later.`.
                     """));
     }
 }

@@ -15,17 +15,17 @@ import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@Tag(name = "Gateway", description = "Gateway-specific endpoints: aggregated owner details and circuit breaker fallback")
+@Tag(name = "Шлюз", description = "Эндпоинты шлюза: агрегированные данные владельца и fallback circuit breaker")
 public class FallbackController {
 
     private static final Logger log = LoggerFactory.getLogger(FallbackController.class);
 
     @RequestMapping(value = "/fallback", method = {
         RequestMethod.GET, RequestMethod.POST })
-    @Operation(summary = "Service unavailable fallback",
-        description = "Returns HTTP 503 Service Unavailable with a plain-text message. Called by the gateway circuit breaker fallback URI when a backend service is unavailable.")
+    @Operation(summary = "Fallback при недоступности сервиса",
+        description = "Возвращает HTTP 503 Service Unavailable с текстовым сообщением. Вызывается по fallback URI circuit breaker шлюза, когда backend-сервис недоступен.")
     @ApiResponses({
-        @ApiResponse(responseCode = "503", description = "Backend service is unavailable",
+        @ApiResponse(responseCode = "503", description = "Backend-сервис недоступен",
             content = @Content(mediaType = "text/plain", schema = @Schema(type = "string",
                 example = "The requested service is currently unavailable. Please try again later.")))
     })

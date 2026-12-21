@@ -25,15 +25,15 @@ import java.util.Date;
 /**
  * @author mszarlinski@bravurasolutions.com on 2016-12-05.
  */
-@Schema(description = "Pet details used to create or update a pet")
+@Schema(description = "Данные питомца для создания или обновления")
 public record PetRequest(
-                  @Schema(description = "Pet birth date in yyyy-MM-dd format; must not be in the future", example = "2010-09-07")
+                  @Schema(description = "Дата рождения питомца в формате yyyy-MM-dd; не может быть в будущем", example = "2010-09-07")
                   @JsonFormat(pattern = "yyyy-MM-dd")
                   @PastOrPresent Date birthDate,
-                  @Schema(description = "Pet name (at least 1 character)", example = "Leo")
+                  @Schema(description = "Кличка питомца (не менее 1 символа)", example = "Leo")
                   @Size(min = 1)
                   String name,
-                  @Schema(description = "Pet type identifier from GET /petTypes", example = "1")
+                  @Schema(description = "Идентификатор типа питомца из GET /petTypes", example = "1")
                   int typeId
 ) {
 

@@ -24,7 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/")
-@Tag(name = "Chat", description = "Chat with the PetClinic AI assistant")
+@Tag(name = "Чат", description = "Общение с ИИ-помощником PetClinic")
 public class PetclinicChatClient {
 
     private static final Logger LOG = LoggerFactory.getLogger(PetclinicChatClient.class);
@@ -62,21 +62,21 @@ public class PetclinicChatClient {
   }
 
   @PostMapping("/chatclient")
-  @Operation(summary = "Send a message to the AI assistant",
-      description = "Sends the user message to the LLM and returns the assistant's answer. The assistant can query and modify PetClinic data using tools "
-          + "(list owners, add owners, list vets, add pets to owners). Conversation memory is shared across requests under the `default` conversation id. "
-          + "The request body is the message text: the web UI sends a JSON string with `Content-Type: application/json` (for example `\"Hello\"`); "
-          + "raw `text/plain` is also accepted. The response is plain text. If the LLM call fails, the service still returns 200 OK with the fallback message "
+  @Operation(summary = "Отправить сообщение ИИ-помощнику",
+      description = "Отправляет сообщение пользователя в LLM и возвращает ответ помощника. Помощник может читать и изменять данные PetClinic с помощью инструментов "
+          + "(список владельцев, добавление владельцев, список ветеринаров, добавление питомцев владельцам). История диалога общая для всех запросов и хранится под идентификатором `default`. "
+          + "Тело запроса — текст сообщения: веб-интерфейс отправляет JSON-строку с `Content-Type: application/json` (например, `\"Привет\"`); "
+          + "необработанное тело `text/plain` также принимается. Ответ — обычный текст. Если вызов LLM завершается ошибкой, сервис всё равно возвращает 200 OK с запасным сообщением "
           + "`Chat is currently unavailable. Please try again later.`.")
   @ApiResponses({
-      @ApiResponse(responseCode = "200", description = "Assistant answer or fallback message",
+      @ApiResponse(responseCode = "200", description = "Ответ помощника или запасное сообщение",
           content = @Content(mediaType = "text/plain", schema = @Schema(type = "string",
-              example = "The clinic has six veterinarians."))),
-      @ApiResponse(responseCode = "400", description = "Request body is missing")
+              example = "В клинике шесть ветеринаров."))),
+      @ApiResponse(responseCode = "400", description = "Тело запроса отсутствует")
   })
   public String exchange(
-      @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "User message text", required = true,
-          content = @Content(mediaType = "application/json", schema = @Schema(type = "string", example = "List all vets")))
+      @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Текст сообщения пользователя", required = true,
+          content = @Content(mediaType = "application/json", schema = @Schema(type = "string", example = "Покажи всех ветеринаров")))
       @RequestBody String query) {
 	  LOG.info("Processing chat request");
 	  LOG.debug("Chat query: {}", query);

@@ -20,14 +20,14 @@ import io.swagger.v3.oas.annotations.media.Schema;
 /**
  * @author Maciej Szarlinski
  */
-@Schema(description = "Clinic visit of a pet")
+@Schema(description = "Визит питомца в клинику")
 public record VisitDetails (
-    @Schema(description = "Visit identifier", example = "1")
+    @Schema(description = "Идентификатор визита", example = "1")
     Integer id,
-    @Schema(description = "Pet identifier", example = "1")
+    @Schema(description = "Идентификатор питомца", example = "1")
     Integer petId,
-    @Schema(description = "Visit date in yyyy-MM-dd format", example = "2026-12-21")
+    @Schema(description = "Дата визита в формате yyyy-MM-dd", example = "2026-12-21")
     String date,
-    @Schema(description = "Visit description", example = "rabies shot")
+    @Schema(description = "Описание визита", example = "прививка от бешенства")
     String description) {
 }

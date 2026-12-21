@@ -6,33 +6,33 @@ option java_package = "org.springframework.samples.petclinic.grpc.visits";
 option java_multiple_files = true;
 option java_outer_classname = "VisitsProto";
 
-// Clinic visits of pets.
+// Визиты питомцев в клинику.
 service VisitsService {
-  // Returns visits for the given pet ids.
-  // An empty pet_ids list returns an empty response; unknown pet ids are ignored.
+  // Возвращает визиты для указанных идентификаторов питомцев.
+  // Пустой список pet_ids возвращает пустой ответ; неизвестные идентификаторы питомцев игнорируются.
   rpc ListVisitsForPets (ListVisitsForPetsRequest) returns (ListVisitsForPetsResponse);
 }
 
-// Request to list visits for a set of pets.
+// Запрос на получение визитов для набора питомцев.
 message ListVisitsForPetsRequest {
-  // Pet identifiers to look up visits for.
+  // Идентификаторы питомцев, для которых запрашиваются визиты.
   repeated int32 pet_ids = 1;
 }
 
-// Visits of the requested pets.
+// Визиты запрошенных питомцев.
 message ListVisitsForPetsResponse {
-  // Visits matching the requested pet ids.
+  // Визиты, соответствующие запрошенным идентификаторам питомцев.
   repeated Visit visits = 1;
 }
 
-// Clinic visit of a pet.
+// Визит питомца в клинику.
 message Visit {
-  // Visit identifier.
+  // Идентификатор визита.
   int32 id = 1;
-  // Pet identifier.
+  // Идентификатор питомца.
   int32 pet_id = 2;
-  // Visit date in yyyy-MM-dd format.
+  // Дата визита в формате yyyy-MM-dd.
   string date = 3;
-  // Visit description.
+  // Описание визита.
   string description = 4;
 }

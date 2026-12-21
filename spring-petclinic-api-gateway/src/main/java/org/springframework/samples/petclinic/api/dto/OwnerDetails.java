@@ -23,21 +23,21 @@ import java.util.List;
 /**
  * @author Maciej Szarlinski
  */
-@Schema(description = "Owner details with pets and their visits")
+@Schema(description = "Данные владельца с питомцами и их визитами")
 public record OwnerDetails(
-    @Schema(description = "Owner identifier", example = "1")
+    @Schema(description = "Идентификатор владельца", example = "1")
     int id,
-    @Schema(description = "Owner's first name", example = "George")
+    @Schema(description = "Имя владельца", example = "George")
     String firstName,
-    @Schema(description = "Owner's last name", example = "Franklin")
+    @Schema(description = "Фамилия владельца", example = "Franklin")
     String lastName,
-    @Schema(description = "Street address", example = "110 W. Liberty St.")
+    @Schema(description = "Адрес улицы", example = "110 W. Liberty St.")
     String address,
-    @Schema(description = "City", example = "Madison")
+    @Schema(description = "Город", example = "Madison")
     String city,
-    @Schema(description = "Telephone number", example = "6085551023")
+    @Schema(description = "Номер телефона", example = "6085551023")
     String telephone,
-    @Schema(description = "Pets belonging to the owner, each with its visits")
+    @Schema(description = "Питомцы владельца, у каждого — его визиты")
     List<PetDetails> pets) {
 
     @JsonIgnore

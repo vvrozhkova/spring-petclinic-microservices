@@ -45,7 +45,7 @@ import java.util.List;
  */
 @RestController
 @Timed("petclinic.pet")
-@Tag(name = "Pets", description = "Manage owners' pets and reference pet types")
+@Tag(name = "Питомцы", description = "Управление питомцами владельцев и справочником типов питомцев")
 class PetResource {
 
     private static final Logger log = LoggerFactory.getLogger(PetResource.class);
@@ -57,10 +57,10 @@ class PetResource {
     }
 
     @GetMapping("/petTypes")
-    @Operation(summary = "List pet types",
-        description = "Returns all reference pet types (for example cat, dog, hamster).")
+    @Operation(summary = "Список типов питомцев",
+        description = "Возвращает все справочные типы питомцев (например, кошка, собака, хомяк).")
     @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Pet types returned",
+        @ApiResponse(responseCode = "200", description = "Список типов питомцев возвращён",
             content = @Content(mediaType = "application/json",
                 array = @ArraySchema(schema = @Schema(implementation = PetType.class))))
     })
@@ -73,18 +73,18 @@ class PetResource {
 
     @PostMapping("/owners/{ownerId}/pets")
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Add a pet to an owner",
-        description = "Creates a pet for the given owner and emits a `PetCreated` event to Kafka topic `petclinic.pets`. "
-            + "`typeId` is resolved against the pet types catalog; if no matching pet type exists, the saved pet has a null type.")
+    @Operation(summary = "Добавить питомца владельцу",
+        description = "Создаёт питомца для указанного владельца и отправляет событие `PetCreated` в топик Kafka `petclinic.pets`. "
+            + "`typeId` проверяется по справочнику типов питомцев; если подходящего типа нет, сохранённый питомец получает тип null.")
     @ApiResponses({
-        @ApiResponse(responseCode = "201", description = "Pet created",
+        @ApiResponse(responseCode = "201", description = "Питомец создан",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = Pet.class))),
-        @ApiResponse(responseCode = "400", description = "Request body or ownerId is invalid"),
-        @ApiResponse(responseCode = "404", description = "Owner not found")
+        @ApiResponse(responseCode = "400", description = "Тело запроса или ownerId содержит ошибки"),
+        @ApiResponse(responseCode = "404", description = "Владелец не найден")
     })
     public Pet processCreationForm(
         @Valid @RequestBody PetRequest petRequest,
-        @Parameter(description = "Owner identifier", example = "1")
+        @Parameter(description = "Идентификатор владельца", example = "1")
         @PathVariable("ownerId") @Min(1) int ownerId) {
 
         log.info("[request from api-gateway to customers-service] POST /owners/{}/pets: creating pet {}", ownerId, petRequest);
@@ -95,18 +95,18 @@ class PetResource {
 
     @PutMapping("/owners/{ownerId}/pets/{petId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Update a pet",
-        description = "Replaces a pet's name, birth date and type. The pet is looked up by `petId`; `ownerId` is accepted in the path but not used for the lookup. Returns 404 if the pet does not exist.")
+    @Operation(summary = "Обновить данные питомца",
+        description = "Заменяет кличку, дату рождения и тип питомца. Питомец ищется по `petId`; `ownerId` принимается в пути, но не используется для поиска. Возвращает 404, если питомец не существует.")
     @ApiResponses({
-        @ApiResponse(responseCode = "204", description = "Pet updated"),
-        @ApiResponse(responseCode = "400", description = "Request body or petId is invalid"),
-        @ApiResponse(responseCode = "404", description = "Pet not found")
+        @ApiResponse(responseCode = "204", description = "Питомец обновлён"),
+        @ApiResponse(responseCode = "400", description = "Тело запроса или petId содержит ошибки"),
+        @ApiResponse(responseCode = "404", description = "Питомец не найден")
     })
     public void processUpdateForm(
         @Valid @RequestBody PetRequest petRequest,
-        @Parameter(description = "Pet identifier", example = "1")
+        @Parameter(description = "Идентификатор питомца", example = "1")
         @PathVariable("petId") @Min(1) int petId,
-        @Parameter(description = "Owner identifier from the path; not used by this operation", example = "1")
+        @Parameter(description = "Идентификатор владельца из пути; не используется в этой операции", example = "1")
         @PathVariable("ownerId") int ownerId) {
         log.info("[request from api-gateway to customers-service] PUT /owners/*/pets/{}: updating pet {}", petId, petRequest);
         petService.updatePet(petId, petRequest);
@@ -114,17 +114,17 @@ class PetResource {
     }
 
     @GetMapping("owners/{ownerId}/pets/{petId}")
-    @Operation(summary = "Get pet details",
-        description = "Returns pet details including the owner's full name and pet type. The pet is looked up by `petId`; `ownerId` is accepted in the path but not used for the lookup.")
+    @Operation(summary = "Получить данные питомца",
+        description = "Возвращает данные питомца, включая полное имя владельца и тип питомца. Питомец ищется по `petId`; `ownerId` принимается в пути, но не используется для поиска.")
     @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Pet details returned",
+        @ApiResponse(responseCode = "200", description = "Данные питомца возвращены",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = PetDetails.class))),
-        @ApiResponse(responseCode = "404", description = "Pet not found")
+        @ApiResponse(responseCode = "404", description = "Питомец не найден")
     })
     public PetDetails findPet(
-        @Parameter(description = "Owner identifier from the path; not used by this operation", example = "1")
+        @Parameter(description = "Идентификатор владельца из пути; не используется в этой операции", example = "1")
         @PathVariable("ownerId") int ownerId,
-        @Parameter(description = "Pet identifier", example = "1")
+        @Parameter(description = "Идентификатор питомца", example = "1")
         @PathVariable("petId") int petId) {
         log.info("[request from api-gateway to customers-service] GET /owners/*/pets/{}: finding pet", petId);
         Pet pet = petService.findPetById(petId);

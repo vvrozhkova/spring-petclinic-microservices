@@ -57,6 +57,7 @@ public class ApiGatewayApplication {
     @Bean
     RouterFunction<?> routerFunction() {
         Resource indexHtml = new ClassPathResource("static/index.html");
+        Resource docsHtml = new ClassPathResource("static/docs/index.html");
         var htmlNavigation = RequestPredicates.GET("/**")
             .and(RequestPredicates.headers(headers -> headers.accept().stream()
                 .anyMatch(mediaType -> mediaType.isCompatibleWith(MediaType.TEXT_HTML)
@@ -71,10 +72,15 @@ public class ApiGatewayApplication {
             .and(RequestPredicates.path("/swagger-ui/**").negate())
             .and(RequestPredicates.path("/scalar").negate())
             .and(RequestPredicates.path("/scalar/**").negate())
+            .and(RequestPredicates.path("/docs").negate())
+            .and(RequestPredicates.path("/docs/**").negate())
             .and(RequestPredicates.path("/fallback").negate());
+        var docsNavigation = RequestPredicates.GET("/docs").or(RequestPredicates.GET("/docs/"));
 
         return RouterFunctions.route(htmlNavigation,
-            request -> ServerResponse.ok().contentType(MediaType.TEXT_HTML).bodyValue(indexHtml));
+                request -> ServerResponse.ok().contentType(MediaType.TEXT_HTML).bodyValue(indexHtml))
+            .andRoute(docsNavigation,
+                request -> ServerResponse.ok().contentType(MediaType.TEXT_HTML).bodyValue(docsHtml));
     }
 
     /**

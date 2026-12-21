@@ -41,7 +41,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RequestMapping("/vets")
 @RestController
-@Tag(name = "Vets", description = "Browse veterinarians and their specialties")
+@Tag(name = "Ветеринары", description = "Просмотр ветеринаров и их специализаций")
 class VetResource {
 
     private static final Logger log = LoggerFactory.getLogger(VetResource.class);
@@ -53,10 +53,10 @@ class VetResource {
     }
 
     @GetMapping
-    @Operation(summary = "List all veterinarians",
-        description = "Returns the full veterinarian catalog with each vet's specialties sorted by name. Responses are cached.")
+    @Operation(summary = "Список всех ветеринаров",
+        description = "Возвращает полный каталог ветеринаров со специализациями каждого, отсортированными по названию. Ответы кэшируются.")
     @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Veterinarians returned",
+        @ApiResponse(responseCode = "200", description = "Список ветеринаров возвращён",
             content = @Content(mediaType = "application/json",
                 array = @ArraySchema(schema = @Schema(implementation = Vet.class))))
     })

@@ -500,26 +500,26 @@ public class NotificationService {
         return data;
     }
 
-    @Schema(description = "Notification entry in the feed")
+    @Schema(description = "Элемент ленты уведомлений")
     public record NotificationItem(
-        @Schema(description = "Unique notification identifier", example = "3f1c2a9e-7b8d-4f0a-9c1e-2d3b4a5c6d7e")
+        @Schema(description = "Уникальный идентификатор уведомления", example = "3f1c2a9e-7b8d-4f0a-9c1e-2d3b4a5c6d7e")
         String id,
-        @Schema(description = "Identifier of the source domain event", example = "1f0a2b3c-4d5e-6f70-8a9b-0c1d2e3f4a5b")
+        @Schema(description = "Идентификатор исходного доменного события", example = "1f0a2b3c-4d5e-6f70-8a9b-0c1d2e3f4a5b")
         String eventId,
-        @Schema(description = "Notification type",
+        @Schema(description = "Тип уведомления",
             example = "APPOINTMENT_BOOKED",
             allowableValues = {"OWNER_CREATED", "PET_CREATED", "VISIT_CREATED", "APPOINTMENT_BOOKED",
                 "APPOINTMENT_CANCELLED", "APPOINTMENT_REMINDER"})
         String type,
-        @Schema(description = "Short notification title", example = "Appointment booked")
+        @Schema(description = "Короткий заголовок уведомления", example = "Запись создана")
         String title,
-        @Schema(description = "Human-readable notification message", example = "Appointment for pet Leo (cat), owner George Franklin, with James Carter on 2026-12-21 at 10:30")
+        @Schema(description = "Текст уведомления для пользователя", example = "Запись питомца Leo (кошка), владелец George Franklin, к James Carter на 2026-12-21 в 10:30")
         String message,
-        @Schema(description = "Timestamp when the source event occurred (ISO-8601)", example = "2026-12-21T09:15:00Z")
+        @Schema(description = "Время исходного события (ISO-8601)", example = "2026-12-21T09:15:00Z")
         String createdAt,
-        @Schema(description = "Event-specific payload data")
+        @Schema(description = "Данные полезной нагрузки события")
         Map<String, Object> data,
-        @Schema(description = "Whether the notification has been marked as read", example = "false")
+        @Schema(description = "Признак того, что уведомление отмечено прочитанным", example = "false")
         Boolean read) {
 
         public NotificationItem(
@@ -534,11 +534,11 @@ public class NotificationService {
         }
     }
 
-    @Schema(description = "Notification feed with unread counter")
+    @Schema(description = "Лента уведомлений со счётчиком непрочитанных")
     public record NotificationFeed(
-        @Schema(description = "Notifications ordered from newest to oldest")
+        @Schema(description = "Уведомления от новых к старым")
         List<NotificationItem> items,
-        @Schema(description = "Number of unread notifications", example = "5")
+        @Schema(description = "Количество непрочитанных уведомлений", example = "5")
         long unreadCount) {
     }
 

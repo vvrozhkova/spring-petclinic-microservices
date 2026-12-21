@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Документация PetClinic</title>
+    <style>
+        :root {
+            color-scheme: light;
+            --bg: #f5f7fb;
+            --surface: #ffffff;
+            --text: #1f2937;
+            --muted: #5b6577;
+            --border: #dfe5f0;
+            --primary: #1f4e9c;
+            --primary-hover: #163b78;
+            --accent: #0f766e;
+            --shadow: 0 10px 30px rgba(31, 78, 156, 0.08);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.55;
+        }
+
+        a {
+            color: var(--primary);
+        }
+
+        .container {
+            width: min(1180px, calc(100% - 32px));
+            margin: 0 auto;
+        }
+
+        header {
+            padding: 40px 0 32px;
+            background: linear-gradient(135deg, #173a73 0%, #1f4e9c 55%, #0f766e 100%);
+            color: #ffffff;
+        }
+
+        .eyebrow {
+            margin: 0 0 8px;
+            font-size: 13px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            opacity: 0.8;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: clamp(28px, 4vw, 42px);
+            line-height: 1.15;
+        }
+
+        .lead {
+            max-width: 760px;
+            margin: 14px 0 22px;
+            font-size: 17px;
+            color: rgba(255, 255, 255, 0.88);
+        }
+
+        .quick-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .quick-links a {
+            padding: 8px 14px;
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            border-radius: 999px;
+            color: #ffffff;
+            text-decoration: none;
+            font-size: 14px;
+            background: rgba(255, 255, 255, 0.08);
+            transition: background 0.15s ease;
+        }
+
+        .quick-links a:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        main {
+            padding: 34px 0 56px;
+        }
+
+        section + section {
+            margin-top: 46px;
+        }
+
+        .section-header {
+            margin-bottom: 18px;
+        }
+
+        h2 {
+            margin: 0 0 6px;
+            font-size: 25px;
+        }
+
+        .section-header p,
+        .section-description {
+            margin: 0;
+            color: var(--muted);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+            gap: 18px;
+            margin-top: 18px;
+        }
+
+        .card {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            padding: 20px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            box-shadow: var(--shadow);
+        }
+
+        .card-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .card h3 {
+            margin: 0;
+            font-size: 19px;
+        }
+
+        .badge {
+            flex-shrink: 0;
+            padding: 3px 9px;
+            border-radius: 999px;
+            background: #eaf1ff;
+            color: var(--primary);
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .card p {
+            margin: 0;
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        .meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        .meta span {
+            padding: 3px 8px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: #fafbfe;
+        }
+
+        .links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: auto;
+            padding-top: 4px;
+        }
+
+        .links a {
+            display: inline-flex;
+            align-items: center;
+            padding: 8px 12px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--primary);
+            background: #ffffff;
+            transition: border-color 0.15s ease, background 0.15s ease;
+        }
+
+        .links a:hover {
+            border-color: var(--primary);
+            background: #f2f6ff;
+        }
+
+        .links a.primary {
+            border-color: var(--primary);
+            background: var(--primary);
+            color: #ffffff;
+        }
+
+        .links a.primary:hover {
+            background: var(--primary-hover);
+        }
+
+        .note {
+            margin: 18px 0 0;
+            padding: 14px 16px;
+            border-left: 4px solid var(--accent);
+            border-radius: 10px;
+            background: #eefaf8;
+            color: #24524d;
+            font-size: 14px;
+        }
+
+        code {
+            padding: 2px 6px;
+            border-radius: 6px;
+            background: #eef2f8;
+            color: #1f3b66;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 0.92em;
+        }
+
+        footer {
+            padding: 20px 0 32px;
+            color: var(--muted);
+            font-size: 13px;
+            text-align: center;
+        }
+
+        @media (max-width: 640px) {
+            .card-head {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+<header>
+    <div class="container">
+        <p class="eyebrow">Spring PetClinic Microservices</p>
+        <h1>Единая документация API</h1>
+        <p class="lead">
+            Навигация по Swagger UI, Scalar и grpcui всех сервисов PetClinic.
+            REST-сервисы публикуют OpenAPI 3, gRPC-сервисы доступны через grpcui с поддержкой reflection.
+        </p>
+        <nav class="quick-links" aria-label="Быстрые ссылки">
+            <a href="/">Приложение</a>
+            <a href="/swagger-ui.html">Swagger UI шлюза</a>
+            <a href="/scalar">Scalar шлюза</a>
+            <a href="/v3/api-docs">OpenAPI шлюза (JSON)</a>
+            <a href="/v3/api-docs.yaml">OpenAPI шлюза (YAML)</a>
+        </nav>
+    </div>
+</header>
+
+<main class="container">
+    <section aria-labelledby="rest-heading">
+        <div class="section-header">
+            <h2 id="rest-heading">REST API</h2>
+            <p>Swagger UI и Scalar каждого сервиса отображают один и тот же OpenAPI-документ.</p>
+        </div>
+
+        <div class="grid">
+            <article class="card">
+                <div class="card-head">
+                    <h3>API Gateway</h3>
+                    <span class="badge">порт 8080</span>
+                </div>
+                <p>Шлюз Spring Cloud Gateway: маршрутизация запросов, агрегированные данные владельца и fallback circuit breaker.</p>
+                <div class="meta">
+                    <span>префикс /api</span>
+                    <span>OpenAPI 3</span>
+                </div>
+                <div class="links">
+                    <a class="primary" href="/swagger-ui.html">Swagger UI</a>
+                    <a href="/scalar">Scalar</a>
+                    <a href="/v3/api-docs">JSON</a>
+                    <a href="/v3/api-docs.yaml">YAML</a>
+                </div>
+            </article>
+
+            <article class="card">
+                <div class="card-head">
+                    <h3>Customers Service</h3>
+                    <span class="badge">порт 8081</span>
+                </div>
+                <p>Владельцы питомцев, питомцы и справочник типов питомцев.</p>
+                <div class="meta">
+                    <span>префикс /api/customer</span>
+                    <span>OpenAPI 3</span>
+                </div>
+                <div class="links">
+                    <a class="primary" href="http://localhost:8081/swagger-ui.html" data-port="8081" data-path="/swagger-ui.html">Swagger UI</a>
+                    <a href="http://localhost:8081/scalar" data-port="8081" data-path="/scalar">Scalar</a>
+                    <a href="http://localhost:8081/v3/api-docs" data-port="8081" data-path="/v3/api-docs">JSON</a>
+                    <a href="http://localhost:8081/v3/api-docs.yaml" data-port="8081" data-path="/v3/api-docs.yaml">YAML</a>
+                </div>
+            </article>
+
+            <article class="card">
+                <div class="card-head">
+                    <h3>Visits Service</h3>
+                    <span class="badge">порт 8082</span>
+                </div>
+                <p>Создание и просмотр визитов питомцев в клинику, в том числе пакетная выборка по питомцам.</p>
+                <div class="meta">
+                    <span>префикс /api/visit</span>
+                    <span>OpenAPI 3</span>
+                </div>
+                <div class="links">
+                    <a class="primary" href="http://localhost:8082/swagger-ui.html" data-port="8082" data-path="/swagger-ui.html">Swagger UI</a>
+                    <a href="http://localhost:8082/scalar" data-port="8082" data-path="/scalar">Scalar</a>
+                    <a href="http://localhost:8082/v3/api-docs" data-port="8082" data-path="/v3/api-docs">JSON</a>
+                    <a href="http://localhost:8082/v3/api-docs.yaml" data-port="8082" data-path="/v3/api-docs.yaml">YAML</a>
+                </div>
+            </article>
+
+            <article class="card">
+                <div class="card-head">
+                    <h3>Vets Service</h3>
+                    <span class="badge">порт 8083</span>
+                </div>
+                <p>Справочник ветеринаров и их специализаций.</p>
+                <div class="meta">
+                    <span>префикс /api/vet</span>
+                    <span>OpenAPI 3</span>
+                </div>
+                <div class="links">
+                    <a class="primary" href="http://localhost:8083/swagger-ui.html" data-port="8083" data-path="/swagger-ui.html">Swagger UI</a>
+                    <a href="http://localhost:8083/scalar" data-port="8083" data-path="/scalar">Scalar</a>
+                    <a href="http://localhost:8083/v3/api-docs" data-port="8083" data-path="/v3/api-docs">JSON</a>
+                    <a href="http://localhost:8083/v3/api-docs.yaml" data-port="8083" data-path="/v3/api-docs.yaml">YAML</a>
+                </div>
+            </article>
+
+            <article class="card">
+                <div class="card-head">
+                    <h3>GenAI Service</h3>
+                    <span class="badge">порт 8084</span>
+                </div>
+                <p>ИИ-помощник PetClinic: чат с доступом к инструментам работы с владельцами, питомцами и ветеринарами.</p>
+                <div class="meta">
+                    <span>префикс /api/genai</span>
+                    <span>OpenAPI 3</span>
+                </div>
+                <div class="links">
+                    <a class="primary" href="http://localhost:8084/swagger-ui.html" data-port="8084" data-path="/swagger-ui.html">Swagger UI</a>
+                    <a href="http://localhost:8084/scalar" data-port="8084" data-path="/scalar">Scalar</a>
+                    <a href="http://localhost:8084/v3/api-docs" data-port="8084" data-path="/v3/api-docs">JSON</a>
+                    <a href="http://localhost:8084/v3/api-docs.yaml" data-port="8084" data-path="/v3/api-docs.yaml">YAML</a>
+                </div>
+            </article>
+
+            <article class="card">
+                <div class="card-head">
+                    <h3>Appointments Service</h3>
+                    <span class="badge">порт 8085</span>
+                </div>
+                <p>Записи к ветеринарам: временная бронь слота, подтверждение, отмена и расписание на дату.</p>
+                <div class="meta">
+                    <span>префикс /api/appointment</span>
+                    <span>OpenAPI 3</span>
+                </div>
+                <div class="links">
+                    <a class="primary" href="http://localhost:8085/swagger-ui.html" data-port="8085" data-path="/swagger-ui.html">Swagger UI</a>
+                    <a href="http://localhost:8085/scalar" data-port="8085" data-path="/scalar">Scalar</a>
+                    <a href="http://localhost:8085/v3/api-docs" data-port="8085" data-path="/v3/api-docs">JSON</a>
+                    <a href="http://localhost:8085/v3/api-docs.yaml" data-port="8085" data-path="/v3/api-docs.yaml">YAML</a>
+                </div>
+            </article>
+
+            <article class="card">
+                <div class="card-head">
+                    <h3>Notifications Service</h3>
+                    <span class="badge">порт 8086</span>
+                </div>
+                <p>Лента уведомлений, счётчик непрочитанных и отметка уведомлений прочитанными.</p>
+                <div class="meta">
+                    <span>префикс /api/notification</span>
+                    <span>OpenAPI 3</span>
+                </div>
+                <div class="links">
+                    <a class="primary" href="http://localhost:8086/swagger-ui.html" data-port="8086" data-path="/swagger-ui.html">Swagger UI</a>
+                    <a href="http://localhost:8086/scalar" data-port="8086" data-path="/scalar">Scalar</a>
+                    <a href="http://localhost:8086/v3/api-docs" data-port="8086" data-path="/v3/api-docs">JSON</a>
+                    <a href="http://localhost:8086/v3/api-docs.yaml" data-port="8086" data-path="/v3/api-docs.yaml">YAML</a>
+                </div>
+            </article>
+
+            <article class="card">
+                <div class="card-head">
+                    <h3>Realtime Gateway Service</h3>
+                    <span class="badge">порт 8087</span>
+                </div>
+                <p>WebSocket-канал обновлений расписания врачей, подключённый через шлюз по пути <code>/ws</code>.</p>
+                <div class="meta">
+                    <span>префикс /api/realtime</span>
+                    <span>WebSocket</span>
+                </div>
+                <div class="links">
+                    <a class="primary" href="http://localhost:8087/swagger-ui.html" data-port="8087" data-path="/swagger-ui.html">Swagger UI</a>
+                    <a href="http://localhost:8087/scalar" data-port="8087" data-path="/scalar">Scalar</a>
+                    <a href="http://localhost:8087/v3/api-docs" data-port="8087" data-path="/v3/api-docs">JSON</a>
+                    <a href="http://localhost:8087/v3/api-docs.yaml" data-port="8087" data-path="/v3/api-docs.yaml">YAML</a>
+                </div>
+            </article>
+        </div>
+    </section>
+
+    <section aria-labelledby="grpc-heading">
+        <div class="section-header">
+            <h2 id="grpc-heading">gRPC API</h2>
+            <p class="section-description">
+                grpcui подключается к gRPC-серверам через server reflection и показывает доступные сервисы, методы и сообщения.
+            </p>
+        </div>
+
+        <div class="grid">
+            <article class="card">
+                <div class="card-head">
+                    <h3>CustomersService</h3>
+                    <span class="badge">grpcui 8095</span>
+                </div>
+                <p>Владельцы, питомцы и типы питомцев по gRPC.</p>
+                <div class="meta">
+                    <span>пакет petclinic.customers.v1</span>
+                    <span>gRPC localhost:9095</span>
+                    <span>proto customers.proto</span>
+                </div>
+                <p>Методы: <code>GetOwner</code>, <code>ListOwners</code>, <code>CreateOwner</code>, <code>AddPet</code>.</p>
+                <div class="links">
+                    <a class="primary" href="http://localhost:8095/" data-port="8095" data-path="/">Открыть grpcui</a>
+                </div>
+            </article>
+
+            <article class="card">
+                <div class="card-head">
+                    <h3>VisitsService</h3>
+                    <span class="badge">grpcui 8096</span>
+                </div>
+                <p>Просмотр визитов питомцев по gRPC.</p>
+                <div class="meta">
+                    <span>пакет petclinic.visits.v1</span>
+                    <span>gRPC localhost:9096</span>
+                    <span>proto visits.proto</span>
+                </div>
+                <p>Методы: <code>ListVisitsForPets</code>.</p>
+                <div class="links">
+                    <a class="primary" href="http://localhost:8096/" data-port="8096" data-path="/">Открыть grpcui</a>
+                </div>
+            </article>
+
+            <article class="card">
+                <div class="card-head">
+                    <h3>VetsService</h3>
+                    <span class="badge">grpcui 8097</span>
+                </div>
+                <p>Справочник ветеринаров и специализаций по gRPC.</p>
+                <div class="meta">
+                    <span>пакет petclinic.vets.v1</span>
+                    <span>gRPC localhost:9097</span>
+                    <span>proto vets.proto</span>
+                </div>
+                <p>Методы: <code>ListVets</code>.</p>
+                <div class="links">
+                    <a class="primary" href="http://localhost:8097/" data-port="8097" data-path="/">Открыть grpcui</a>
+                </div>
+            </article>
+        </div>
+
+        <p class="note">
+            gRPC-серверы и grpcui запускаются профилем <code>grpc-ui</code>:
+            <code>PETCLINIC_GRPC_ENABLED=true docker compose --profile grpc-ui up -d</code>.
+            Ссылки на REST- и gRPC-порты используют текущий хост страницы; по умолчанию это порты из <code>docker-compose.yml</code>.
+        </p>
+    </section>
+</main>
+
+<footer class="container">
+    Spring PetClinic Microservices — актуальная документация REST и gRPC
+</footer>
+
+<script>
+    (function () {
+        const host = new URLSearchParams(window.location.search).get('host') || window.location.hostname;
+        document.querySelectorAll('a[data-port]').forEach(function (link) {
+            const port = link.dataset.port;
+            const path = link.dataset.path || '/';
+            link.href = window.location.protocol + '//' + host + ':' + port + path;
+        });
+    })();
+</script>
+</body>
+</html>

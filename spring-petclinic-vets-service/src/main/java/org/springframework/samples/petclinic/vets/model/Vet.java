@@ -37,28 +37,28 @@ import java.util.*;
  */
 @Entity
 @Table(name = "vets")
-@Schema(description = "Veterinarian with their specialties")
+@Schema(description = "Ветеринар с его специализациями")
 public class Vet {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Schema(description = "Vet identifier", example = "1")
+    @Schema(description = "Идентификатор ветеринара", example = "1")
     private Integer id;
 
     @Column(name = "first_name")
     @NotBlank
-    @Schema(description = "Vet's first name", example = "James")
+    @Schema(description = "Имя ветеринара", example = "James")
     private String firstName;
 
     @Column(name = "last_name")
     @NotBlank
-    @Schema(description = "Vet's last name", example = "Carter")
+    @Schema(description = "Фамилия ветеринара", example = "Carter")
     private String lastName;
 
     @ManyToMany(fetch = FetchType.EAGER)
     @JoinTable(name = "vet_specialties", joinColumns = @JoinColumn(name = "vet_id"),
         inverseJoinColumns = @JoinColumn(name = "specialty_id"))
-    @Schema(description = "Vet's specialties sorted by name")
+    @Schema(description = "Специализации ветеринара, отсортированные по названию")
     private Set<Specialty> specialties;
 
     protected Set<Specialty> getSpecialtiesInternal() {
@@ -75,7 +75,7 @@ public class Vet {
         return Collections.unmodifiableList(sortedSpecs);
     }
 
-    @Schema(description = "Number of specialties the vet has", example = "2", accessMode = Schema.AccessMode.READ_ONLY)
+    @Schema(description = "Количество специализаций ветеринара", example = "2", accessMode = Schema.AccessMode.READ_ONLY)
     public int getNrOfSpecialties() {
         return getSpecialtiesInternal().size();
     }

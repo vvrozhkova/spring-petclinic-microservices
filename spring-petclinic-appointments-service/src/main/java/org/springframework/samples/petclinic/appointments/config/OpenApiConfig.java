@@ -12,20 +12,20 @@ public class OpenApiConfig {
     public OpenAPI appointmentsServiceOpenApi() {
         return new OpenAPI()
             .info(new Info()
-                .title("PetClinic Appointments Service API")
+                .title("PetClinic: API сервиса записей")
                 .version("4.2.0")
                 .description("""
-                    Appointments service of Spring PetClinic: books and cancels veterinary appointments using a slot-hold workflow.
+                    Сервис записей Spring PetClinic: бронирует и отменяет визиты к ветеринарам через схему временной брони слота.
 
-                    Through the API Gateway the endpoints are exposed under `/api/appointment` (for example, `GET /api/appointment/appointments?vetId=1&date=2026-12-21`).
+                    Через API Gateway эндпоинты доступны под `/api/appointment` (например, `GET /api/appointment/appointments?vetId=1&date=2026-12-21`).
 
-                    Booking is a two-step process:
-                    1. `POST /appointments/holds` reserves a `(vetId, date, time)` slot in Redis for a limited time (`petclinic.appointments.hold-ttl-seconds`, default 300 seconds).
-                    2. `POST /appointments` confirms the hold and creates the appointment. If the hold is missing or expired the service responds with 410 Gone; if the slot is already booked it responds with 409 Conflict.
+                    Бронирование состоит из двух шагов:
+                    1. `POST /appointments/holds` резервирует слот `(vetId, date, time)` в Redis на ограниченное время (`petclinic.appointments.hold-ttl-seconds`, по умолчанию 300 секунд).
+                    2. `POST /appointments` подтверждает бронь и создаёт запись. Если бронь отсутствует или истекла, сервис отвечает 410 Gone; если слот уже занят — 409 Conflict.
 
-                    Vet schedules (`GET /appointments`) contain only `BOOKED` appointments ordered by time and are cached for `petclinic.appointments.schedule-cache-ttl-seconds` (default 60 seconds).
+                    Расписания ветеринаров (`GET /appointments`) содержат только записи со статусом `BOOKED`, упорядоченные по времени, и кэшируются на `petclinic.appointments.schedule-cache-ttl-seconds` (по умолчанию 60 секунд).
 
-                    Confirming and cancelling appointments emit `AppointmentBooked` and `AppointmentCancelled` events to Kafka topic `petclinic.appointments` through a transactional outbox. Dates use the `yyyy-MM-dd` format and times use `HH:mm`.
+                    Подтверждение и отмена записей отправляют события `AppointmentBooked` и `AppointmentCancelled` в топик Kafka `petclinic.appointments` через transactional outbox. Даты используются в формате `yyyy-MM-dd`, время — в формате `HH:mm`.
                     """));
     }
 }

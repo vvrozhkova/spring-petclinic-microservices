@@ -28,15 +28,15 @@ import org.springframework.core.style.ToStringCreator;
 
 @Entity
 @Table(name = "specialties")
-@Schema(description = "Veterinary specialty")
+@Schema(description = "Ветеринарная специализация")
 public class Specialty {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Schema(description = "Specialty identifier", example = "1")
+    @Schema(description = "Идентификатор специализации", example = "1")
     private Integer id;
 
     @Column(name = "name")
-    @Schema(description = "Specialty name", example = "surgery")
+    @Schema(description = "Название специализации", example = "surgery")
     private String name;
 
     @Override
