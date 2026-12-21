@@ -15,6 +15,7 @@
  */
 package org.springframework.samples.petclinic.customers.model;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.persistence.*;
 import org.springframework.core.style.ToStringCreator;
 
@@ -25,13 +26,16 @@ import org.springframework.core.style.ToStringCreator;
  */
 @Entity
 @Table(name = "types")
+@Schema(description = "Reference pet type")
 public class PetType {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Schema(description = "Pet type identifier", example = "1")
     private Integer id;
 
     @Column(name = "name")
+    @Schema(description = "Pet type name", example = "cat")
     private String name;
 
     @Override

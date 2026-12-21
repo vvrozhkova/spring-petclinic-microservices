@@ -15,6 +15,7 @@
  */
 package org.springframework.samples.petclinic.vets.model;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.persistence.*;
 import org.springframework.core.style.ToStringCreator;
 
@@ -27,12 +28,15 @@ import org.springframework.core.style.ToStringCreator;
 
 @Entity
 @Table(name = "specialties")
+@Schema(description = "Veterinary specialty")
 public class Specialty {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Schema(description = "Specialty identifier", example = "1")
     private Integer id;
 
     @Column(name = "name")
+    @Schema(description = "Specialty name", example = "surgery")
     private String name;
 
     @Override

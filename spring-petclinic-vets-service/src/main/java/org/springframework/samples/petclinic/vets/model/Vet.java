@@ -15,6 +15,7 @@
  */
 package org.springframework.samples.petclinic.vets.model;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.xml.bind.annotation.XmlElement;
@@ -36,23 +37,28 @@ import java.util.*;
  */
 @Entity
 @Table(name = "vets")
+@Schema(description = "Veterinarian with their specialties")
 public class Vet {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Schema(description = "Vet identifier", example = "1")
     private Integer id;
 
     @Column(name = "first_name")
     @NotBlank
+    @Schema(description = "Vet's first name", example = "James")
     private String firstName;
 
     @Column(name = "last_name")
     @NotBlank
+    @Schema(description = "Vet's last name", example = "Carter")
     private String lastName;
 
     @ManyToMany(fetch = FetchType.EAGER)
     @JoinTable(name = "vet_specialties", joinColumns = @JoinColumn(name = "vet_id"),
         inverseJoinColumns = @JoinColumn(name = "specialty_id"))
+    @Schema(description = "Vet's specialties sorted by name")
     private Set<Specialty> specialties;
 
     protected Set<Specialty> getSpecialtiesInternal() {
@@ -69,6 +75,7 @@ public class Vet {
         return Collections.unmodifiableList(sortedSpecs);
     }
 
+    @Schema(description = "Number of specialties the vet has", example = "2", accessMode = Schema.AccessMode.READ_ONLY)
     public int getNrOfSpecialties() {
         return getSpecialtiesInternal().size();
     }

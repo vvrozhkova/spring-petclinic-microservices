@@ -17,6 +17,13 @@ package org.springframework.samples.petclinic.vets.web;
 
 import java.util.List;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.samples.petclinic.vets.model.Vet;
@@ -34,6 +41,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RequestMapping("/vets")
 @RestController
+@Tag(name = "Vets", description = "Browse veterinarians and their specialties")
 class VetResource {
 
     private static final Logger log = LoggerFactory.getLogger(VetResource.class);
@@ -45,6 +53,13 @@ class VetResource {
     }
 
     @GetMapping
+    @Operation(summary = "List all veterinarians",
+        description = "Returns the full veterinarian catalog with each vet's specialties sorted by name. Responses are cached.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Veterinarians returned",
+            content = @Content(mediaType = "application/json",
+                array = @ArraySchema(schema = @Schema(implementation = Vet.class))))
+    })
     public List<Vet> showResourcesVetList() {
         log.info("[request from api-gateway to vets-service] GET /vets: listing vets");
         List<Vet> vets = vetService.findAll();
