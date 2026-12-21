@@ -31,6 +31,13 @@ spring:
       schema-locations: classpath*:db/postgresql/schema.sql
       data-locations: classpath*:db/postgresql/data.sql
       mode: always
+  grpc:
+    server:
+      enabled: ${petclinic.grpc.enabled}
+      port: ${GRPC_SERVER_PORT:9097}
+petclinic:
+  grpc:
+    enabled: ${PETCLINIC_GRPC_ENABLED:false}
 ---
 spring:
   config:

@@ -19,9 +19,8 @@ import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.cache.annotation.Cacheable;
 import org.springframework.samples.petclinic.vets.model.Vet;
-import org.springframework.samples.petclinic.vets.model.VetRepository;
+import org.springframework.samples.petclinic.vets.service.VetService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -39,17 +38,16 @@ class VetResource {
 
     private static final Logger log = LoggerFactory.getLogger(VetResource.class);
 
-    private final VetRepository vetRepository;
+    private final VetService vetService;
 
-    VetResource(VetRepository vetRepository) {
-        this.vetRepository = vetRepository;
+    VetResource(VetService vetService) {
+        this.vetService = vetService;
     }
 
     @GetMapping
-    @Cacheable("vets")
     public List<Vet> showResourcesVetList() {
         log.info("[request from api-gateway to vets-service] GET /vets: listing vets");
-        List<Vet> vets = vetRepository.findAll();
+        List<Vet> vets = vetService.findAll();
         log.info("[response from vets-service to api-gateway] GET /vets: vets listed {}", vets);
         return vets;
     }
