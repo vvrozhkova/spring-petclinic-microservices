@@ -15,6 +15,7 @@
  */
 package org.springframework.samples.petclinic.customers.web;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.samples.petclinic.customers.model.Pet;
 import org.springframework.samples.petclinic.customers.model.PetType;
@@ -24,18 +25,23 @@ import java.util.Date;
 /**
  * @author mszarlinski@bravurasolutions.com on 2016-12-05.
  */
-
+@Schema(description = "Pet details including owner name and pet type")
 record PetDetails(
 
+    @Schema(description = "Pet identifier", example = "1")
     long id,
 
+    @Schema(description = "Pet name", example = "Leo")
     String name,
 
+    @Schema(description = "Owner's full name", example = "George Franklin")
     String owner,
 
+    @Schema(description = "Pet birth date", example = "2010-09-07")
     @DateTimeFormat(pattern = "yyyy-MM-dd")
     Date birthDate,
 
+    @Schema(description = "Pet type")
     PetType type
 ) {
     public PetDetails(Pet pet) {

@@ -16,6 +16,7 @@
 package org.springframework.samples.petclinic.customers.web;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.PastOrPresent;
 
@@ -24,11 +25,15 @@ import java.util.Date;
 /**
  * @author mszarlinski@bravurasolutions.com on 2016-12-05.
  */
+@Schema(description = "Pet details used to create or update a pet")
 public record PetRequest(
+                  @Schema(description = "Pet birth date in yyyy-MM-dd format; must not be in the future", example = "2010-09-07")
                   @JsonFormat(pattern = "yyyy-MM-dd")
                   @PastOrPresent Date birthDate,
+                  @Schema(description = "Pet name (at least 1 character)", example = "Leo")
                   @Size(min = 1)
                   String name,
+                  @Schema(description = "Pet type identifier from GET /petTypes", example = "1")
                   int typeId
 ) {
 

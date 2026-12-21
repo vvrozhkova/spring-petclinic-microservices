@@ -23,6 +23,14 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 
 import io.micrometer.core.annotation.Timed;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -49,6 +57,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @Timed("petclinic.visit")
+@Tag(name = "Visits", description = "Record and query clinic visits for pets")
 class VisitResource {
 
     private static final Logger log = LoggerFactory.getLogger(VisitResource.class);
@@ -61,12 +70,24 @@ class VisitResource {
         this.outboxService = outboxService;
     }
 
-    @PostMapping("owners/*/pets/{petId}/visits")
+    @PostMapping("owners/{ownerId}/pets/{petId}/visits")
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
+    @Operation(summary = "Create a visit",
+        description = "Records a visit for the given pet and emits a `VisitCreated` event to Kafka topic `petclinic.visits`. "
+            + "`petId` is taken from the path and overrides any `petId` in the request body; `ownerId` is accepted in the path but not used. "
+            + "If `date` is omitted, the current date is used.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "201", description = "Visit created",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = Visit.class))),
+        @ApiResponse(responseCode = "400", description = "Request body or petId is invalid")
+    })
     public Visit create(
         @Valid @RequestBody Visit visit,
-        @PathVariable("petId") @Min(1) int petId) {
+        @Parameter(description = "Pet identifier", example = "1")
+        @PathVariable("petId") @Min(1) int petId,
+        @Parameter(description = "Owner identifier from the path; not used by this operation", example = "1")
+        @PathVariable("ownerId") int ownerId) {
 
         visit.setPetId(petId);
         log.info("[request from api-gateway to visits-service] POST /owners/*/pets/{}/visits: creating visit {}", petId, visit);
@@ -83,8 +104,20 @@ class VisitResource {
         return saved;
     }
 
-    @GetMapping("owners/*/pets/{petId}/visits")
-    public List<Visit> read(@PathVariable("petId") @Min(1) int petId) {
+    @GetMapping("owners/{ownerId}/pets/{petId}/visits")
+    @Operation(summary = "List visits for a pet",
+        description = "Returns all visits recorded for the pet. `ownerId` is accepted in the path but not used.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Visits returned",
+            content = @Content(mediaType = "application/json",
+                array = @ArraySchema(schema = @Schema(implementation = Visit.class)))),
+        @ApiResponse(responseCode = "400", description = "Invalid petId (must be at least 1)")
+    })
+    public List<Visit> read(
+        @Parameter(description = "Pet identifier", example = "1")
+        @PathVariable("petId") @Min(1) int petId,
+        @Parameter(description = "Owner identifier from the path; not used by this operation", example = "1")
+        @PathVariable("ownerId") int ownerId) {
         log.info("[request from api-gateway to visits-service] GET /owners/*/pets/{}/visits: listing visits", petId);
         List<Visit> visits = visitRepository.findByPetId(petId);
         log.info("[response from visits-service to api-gateway] GET /owners/*/pets/{}/visits: visits listed {}", petId, visits);
@@ -92,7 +125,16 @@ class VisitResource {
     }
 
     @GetMapping("pets/visits")
-    public Visits read(@RequestParam("petId") List<Integer> petIds) {
+    @Operation(summary = "List visits for multiple pets",
+        description = "Returns a wrapper containing visits for all requested pet ids. Pass `petId` multiple times (`petId=1&petId=2`) or comma-separated (`petId=1,2`).")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Visits returned",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = Visits.class))),
+        @ApiResponse(responseCode = "400", description = "Missing or invalid petId parameter")
+    })
+    public Visits read(
+        @Parameter(description = "Pet identifiers to fetch visits for", example = "1,2")
+        @RequestParam("petId") List<Integer> petIds) {
         log.info("[request from api-gateway to visits-service] GET /pets/visits: listing visits for pets {}", petIds);
         final List<Visit> byPetIdIn = visitRepository.findByPetIdIn(petIds);
         Visits visits = new Visits(byPetIdIn);
@@ -100,7 +142,9 @@ class VisitResource {
         return visits;
     }
 
+    @Schema(description = "Wrapper object containing a list of visits")
     record Visits(
+        @Schema(description = "Visits matching the requested pet ids")
         List<Visit> items
     ) {
     }
