@@ -45,6 +45,12 @@ spec:
           {{- if include "petclinic.enabled" (dict "root" . "key" "visitsService") }}
           get "/api/visit/pets/visits?petId=7" | grep -q '"items"'
           {{- end }}
+          {{- if include "petclinic.enabled" (dict "root" . "key" "appointmentsService") }}
+          get "/api/appointment/appointments?vetId=1&date=2026-01-01" | grep -q '"appointments"'
+          {{- end }}
+          {{- if include "petclinic.enabled" (dict "root" . "key" "notificationsService") }}
+          get /api/notification/notifications | grep -q '"items"'
+          {{- end }}
           {{- if include "petclinic.enabled" (dict "root" . "key" "genaiService") }}
           # 200 from genai-service itself, which answers that the chat is unavailable when
           # OpenAI refuses the key. The gateway answers 503 when it cannot reach it.
@@ -53,7 +59,7 @@ spec:
           {{- end }}
           # The actuators must not be reachable through the gateway
           {{- $paths := list "/actuator/env" }}
-          {{- range $key, $prefix := dict "customersService" "/api/customer" "visitsService" "/api/visit" "vetsService" "/api/vet" "genaiService" "/api/genai" }}
+          {{- range $key, $prefix := dict "customersService" "/api/customer" "visitsService" "/api/visit" "appointmentsService" "/api/appointment" "notificationsService" "/api/notification" "vetsService" "/api/vet" "genaiService" "/api/genai" }}
           {{- if include "petclinic.enabled" (dict "root" $ "key" $key) }}
           {{- $paths = append $paths (printf "%s/actuator/env" $prefix) }}
           {{- end }}
@@ -81,7 +87,7 @@ spec:
             echo "admin-server: $n of the $2 pods of $1 UP"
             [ "$n" -eq "$2" ]
           }
-          {{- range $key := list "apiGateway" "customersService" "visitsService" "vetsService" "genaiService" }}
+          {{- range $key := list "apiGateway" "customersService" "visitsService" "appointmentsService" "notificationsService" "vetsService" "genaiService" }}
           {{- $service := include "petclinic.service" (dict "root" $ "key" $key) | fromYaml }}
           {{- if $service.enabled }}
           up {{ kebabcase $key }} {{ $service.replicas }}

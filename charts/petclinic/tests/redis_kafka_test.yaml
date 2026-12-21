@@ -1,0 +1,90 @@
+suite: redis and kafka
+templates:
+  - templates/redis-deployment.yaml
+  - templates/redis-svc.yaml
+  - templates/kafka-deployment.yaml
+  - templates/kafka-svc.yaml
+  - templates/services-deployment.yaml
+tests:
+  - it: deploys Redis and Kafka by default
+    asserts:
+      - hasDocuments: { count: 1 }
+        template: templates/redis-deployment.yaml
+      - hasDocuments: { count: 1 }
+        template: templates/redis-svc.yaml
+      - hasDocuments: { count: 1 }
+        template: templates/kafka-deployment.yaml
+      - hasDocuments: { count: 1 }
+        template: templates/kafka-svc.yaml
+  - it: runs Redis with the unprivileged user and an empty data directory
+    template: templates/redis-deployment.yaml
+    asserts:
+      - equal: { path: spec.template.spec.securityContext.runAsUser, value: 999 }
+      - contains: { path: "spec.template.spec.containers[0].args", content: --save }
+      - contains: { path: "spec.template.spec.containers[0].args", content: "" }
+      - contains: { path: "spec.template.spec.containers[0].volumeMounts", content: { name: data, mountPath: /data } }
+  - it: runs Kafka in KRaft mode and exposes the controller port
+    template: templates/kafka-deployment.yaml
+    asserts:
+      - equal: { path: spec.template.spec.securityContext.runAsUser, value: 1000 }
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: KAFKA_CONTROLLER_QUORUM_VOTERS, value: 1@kafka-server:9093 } }
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: KAFKA_ADVERTISED_LISTENERS, value: "PLAINTEXT://kafka-server:9092" } }
+      - contains: { path: "spec.template.spec.containers[0].volumeMounts", content: { name: data, mountPath: /var/lib/kafka/data } }
+      - contains: { path: "spec.template.spec.containers[0].ports", content: { name: controller, containerPort: 9093 } }
+  - it: exposes the Kafka controller port on the Service
+    template: templates/kafka-svc.yaml
+    asserts:
+      - equal: { path: spec.publishNotReadyAddresses, value: true }
+      - contains: { path: "spec.ports", content: { name: controller, port: 9093, targetPort: controller } }
+  - it: does not deploy Redis or Kafka with an external host
+    set:
+      redis.host: redis.example.com
+      kafka.host: kafka.example.com
+    asserts:
+      - hasDocuments: { count: 0 }
+        template: templates/redis-deployment.yaml
+      - hasDocuments: { count: 0 }
+        template: templates/redis-svc.yaml
+      - hasDocuments: { count: 0 }
+        template: templates/kafka-deployment.yaml
+      - hasDocuments: { count: 0 }
+        template: templates/kafka-svc.yaml
+  - it: gives Redis and Kafka addresses to appointments-service
+    template: templates/services-deployment.yaml
+    documentSelector: { path: metadata.name, value: appointments-service }
+    asserts:
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: REDIS_HOST, value: redis-server } }
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: REDIS_PORT, value: "6379" } }
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: KAFKA_BOOTSTRAP_SERVERS, value: "kafka-server:9092" } }
+      - equal: { path: "spec.template.spec.initContainers[1].name", value: wait-for-redis }
+  - it: waits for an external Redis and Kafka on their hosts and ports
+    template: templates/services-deployment.yaml
+    set:
+      redis: { host: redis.example.com, port: 6380 }
+      kafka: { host: kafka.example.com, port: 9093 }
+    documentSelector: { path: metadata.name, value: notifications-service }
+    asserts:
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: REDIS_HOST, value: redis.example.com } }
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: KAFKA_BOOTSTRAP_SERVERS, value: "kafka.example.com:9093" } }
+      - matchRegex: { path: "spec.template.spec.initContainers[0].command[2]", pattern: "http://redis.example.com:6380;" }
+      - matchRegex: { path: "spec.template.spec.initContainers[1].command[2]", pattern: "http://kafka.example.com:9093;" }
+  - it: refuses appointments-service without Redis
+    template: templates/services-deployment.yaml
+    set:
+      redis.enabled: false
+    asserts:
+      - failedTemplate: { errorPattern: "services.appointmentsService.enabled requires redis.enabled" }
+  - it: refuses notifications-service without Kafka
+    template: templates/services-deployment.yaml
+    set:
+      kafka.enabled: false
+    asserts:
+      - failedTemplate: { errorPattern: "services.notificationsService.enabled requires kafka.enabled" }
+  - it: disables the outbox publishers without Kafka
+    template: templates/services-deployment.yaml
+    set:
+      kafka.enabled: false
+      services.notificationsService.enabled: false
+    documentSelector: { path: metadata.name, value: customers-service }
+    asserts:
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: PETCLINIC_OUTBOX_ENABLED, value: "false" } }
