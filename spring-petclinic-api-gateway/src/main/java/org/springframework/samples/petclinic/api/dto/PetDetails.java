@@ -16,17 +16,25 @@
 package org.springframework.samples.petclinic.api.dto;
 
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import java.util.ArrayList;
 import java.util.List;
 
 /**
  * @author Maciej Szarlinski
  */
+@Schema(description = "Pet details with owner's visits")
 public record PetDetails(
+    @Schema(description = "Pet identifier", example = "1")
     int id,
+    @Schema(description = "Pet name", example = "Leo")
     String name,
+    @Schema(description = "Pet birth date", example = "2010-09-07")
     String birthDate,
+    @Schema(description = "Pet type")
     PetType type,
+    @Schema(description = "Visits recorded for the pet")
     List<VisitDetails> visits) {
 
     public PetDetails {

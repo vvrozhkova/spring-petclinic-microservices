@@ -15,8 +15,13 @@
  */
 package org.springframework.samples.petclinic.api.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 /**
  * @author Maciej Szarlinski
  */
-public record PetType(String name) {
+@Schema(description = "Pet type")
+public record PetType(
+    @Schema(description = "Pet type name", example = "cat")
+    String name) {
 }

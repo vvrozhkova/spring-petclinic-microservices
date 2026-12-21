@@ -4,6 +4,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.reactive.server.WebTestClient;
 
+import java.util.List;
+
 class ApiGatewayApplicationRouterTest {
 
     private final WebTestClient client = WebTestClient.bindToRouterFunction(
@@ -45,5 +47,23 @@ class ApiGatewayApplicationRouterTest {
             .accept(MediaType.ALL)
             .exchange()
             .expectStatus().isNotFound();
+    }
+
+    @Test
+    void doesNotServeTheVueApplicationForApiDocumentation() {
+        for (String path : List.of(
+            "/v3/api-docs",
+            "/v3/api-docs.yaml",
+            "/v3/api-docs/swagger-config",
+            "/swagger-ui.html",
+            "/swagger-ui/index.html",
+            "/scalar",
+            "/scalar/")) {
+            client.get()
+                .uri(path)
+                .accept(MediaType.TEXT_HTML)
+                .exchange()
+                .expectStatus().isNotFound();
+        }
     }
 }
