@@ -48,8 +48,9 @@ class VetResource {
     @GetMapping
     @Cacheable("vets")
     public List<Vet> showResourcesVetList() {
+        log.info("[request from api-gateway to vets-service] GET /vets: listing vets");
         List<Vet> vets = vetRepository.findAll();
-        log.info("Returning {} vets", vets.size());
+        log.info("[response from vets-service to api-gateway] GET /vets: vets listed {}", vets);
         return vets;
     }
 }

@@ -16,6 +16,7 @@
 package org.springframework.samples.petclinic.vets.model;
 
 import jakarta.persistence.*;
+import org.springframework.core.style.ToStringCreator;
 
 /**
  * Models a {@link Vet Vet's} specialty (for example, dentistry).
@@ -33,6 +34,14 @@ public class Specialty {
 
     @Column(name = "name")
     private String name;
+
+    @Override
+    public String toString() {
+        return new ToStringCreator(this)
+            .append("id", this.id)
+            .append("name", this.name)
+            .toString();
+    }
 
     public Integer getId() {
         return this.id;
