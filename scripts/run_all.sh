@@ -25,7 +25,7 @@ done
 
 INFRA_SERVICES=(postgres-server redis-server kafka-server kafka-ui grafana-server prometheus-server tracing-server elasticsearch-server logstash-server kibana-server)
 
-APP_MODULES=(config-server discovery-server customers-service visits-service appointments-service vets-service genai-service api-gateway admin-server)
+APP_MODULES=(config-server discovery-server customers-service visits-service appointments-service notifications-service vets-service genai-service api-gateway admin-server)
 
 case "$(uname -s)" in
   MINGW*|MSYS*|CYGWIN*) IS_WINDOWS=1 ;;
@@ -146,10 +146,11 @@ start_app spring-petclinic-customers-service 8081 customers-service
 start_app spring-petclinic-visits-service 8082 visits-service
 start_app spring-petclinic-vets-service 8083 vets-service
 start_app spring-petclinic-appointments-service 8085 appointments-service
+start_app spring-petclinic-notifications-service 8086 notifications-service
 start_app spring-petclinic-genai-service 8084 genai-service
 start_app spring-petclinic-api-gateway 8080 api-gateway
 start_app spring-petclinic-admin-server 9090 admin-server
-for service in "customers-service 8081" "visits-service 8082" "vets-service 8083" "appointments-service 8085" "genai-service 8084" "api-gateway 8080" "admin-server 9090"; do
+for service in "customers-service 8081" "visits-service 8082" "vets-service 8083" "appointments-service 8085" "notifications-service 8086" "genai-service 8084" "api-gateway 8080" "admin-server 9090"; do
   # shellcheck disable=SC2086
   wait_for_service ${service}
 done
