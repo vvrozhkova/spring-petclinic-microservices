@@ -16,6 +16,7 @@
 package org.springframework.samples.petclinic.customers.model;
 
 import jakarta.persistence.*;
+import org.springframework.core.style.ToStringCreator;
 
 /**
  * @author Juergen Hoeller
@@ -32,6 +33,14 @@ public class PetType {
 
     @Column(name = "name")
     private String name;
+
+    @Override
+    public String toString() {
+        return new ToStringCreator(this)
+            .append("id", this.id)
+            .append("name", this.name)
+            .toString();
+    }
 
     public Integer getId() {
         return this.id;

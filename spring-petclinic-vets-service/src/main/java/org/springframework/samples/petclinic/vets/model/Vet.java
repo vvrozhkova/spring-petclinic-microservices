@@ -20,6 +20,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.xml.bind.annotation.XmlElement;
 import org.springframework.beans.support.MutableSortDefinition;
 import org.springframework.beans.support.PropertyComparator;
+import org.springframework.core.style.ToStringCreator;
 
 import java.util.*;
 
@@ -74,6 +75,16 @@ public class Vet {
 
     public void addSpecialty(Specialty specialty) {
         getSpecialtiesInternal().add(specialty);
+    }
+
+    @Override
+    public String toString() {
+        return new ToStringCreator(this)
+            .append("id", this.id)
+            .append("firstName", this.firstName)
+            .append("lastName", this.lastName)
+            .append("specialties", this.getSpecialties())
+            .toString();
     }
 
     public Integer getId() {

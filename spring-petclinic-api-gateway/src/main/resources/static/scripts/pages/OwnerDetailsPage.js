@@ -67,6 +67,9 @@ export const OwnerDetailsPage = {
                                     <dt class="col-md-4">Type</dt>
                                     <dd class="col-md-8">{{ pet.type.name }}</dd>
                                 </dl>
+                                <router-link class="btn btn-primary" :to="'/owners/' + owner.id + '/pets/' + pet.id">
+                                    Edit Pet
+                                </router-link>
                             </td>
                             <td class="align-top">
                                 <table class="table table-sm">
@@ -80,15 +83,11 @@ export const OwnerDetailsPage = {
                                         </tr>
                                         <tr>
                                             <td>
-                                                <router-link :to="'/owners/' + owner.id + '/pets/' + pet.id">
-                                                    Edit Pet
-                                                </router-link>
-                                            </td>
-                                            <td>
                                                 <router-link :to="'/owners/' + owner.id + '/pets/' + pet.id + '/visits'">
                                                     Add Visit
                                                 </router-link>
                                             </td>
+                                            <td></td>
                                         </tr>
                                     </tbody>
                                 </table>
