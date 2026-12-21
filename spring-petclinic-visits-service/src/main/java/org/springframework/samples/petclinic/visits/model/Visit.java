@@ -18,7 +18,9 @@ package org.springframework.samples.petclinic.visits.model;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Size;
+import org.springframework.core.style.ToStringCreator;
 
+import java.time.ZoneId;
 import java.util.Date;
 
 /**
@@ -78,6 +80,17 @@ public class Visit {
 
     public void setPetId(int petId) {
         this.petId = petId;
+    }
+
+    @Override
+    public String toString() {
+        return new ToStringCreator(this)
+            .append("id", this.id)
+            .append("petId", this.petId)
+            .append("date", this.date == null ? null
+                : this.date.toInstant().atZone(ZoneId.systemDefault()).toLocalDate())
+            .append("description", this.description)
+            .toString();
     }
 
 

@@ -22,9 +22,15 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.samples.petclinic.customers.model.*;
+import org.springframework.samples.petclinic.customers.outbox.EventTopics;
+import org.springframework.samples.petclinic.customers.outbox.OutboxService;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.ZoneId;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * @author Juergen Hoeller
@@ -41,37 +47,60 @@ class PetResource {
 
     private final PetRepository petRepository;
     private final OwnerRepository ownerRepository;
+    private final OutboxService outboxService;
 
-    PetResource(PetRepository petRepository, OwnerRepository ownerRepository) {
+    PetResource(PetRepository petRepository, OwnerRepository ownerRepository, OutboxService outboxService) {
         this.petRepository = petRepository;
         this.ownerRepository = ownerRepository;
+        this.outboxService = outboxService;
     }
 
     @GetMapping("/petTypes")
     public List<PetType> getPetTypes() {
-        return petRepository.findPetTypes();
+        log.info("[request from api-gateway to customers-service] GET /petTypes: listing pet types");
+        List<PetType> petTypes = petRepository.findPetTypes();
+        log.info("[response from customers-service to api-gateway] GET /petTypes: pet types listed {}", petTypes);
+        return petTypes;
     }
 
     @PostMapping("/owners/{ownerId}/pets")
     @ResponseStatus(HttpStatus.CREATED)
+    @Transactional
     public Pet processCreationForm(
         @RequestBody @Valid PetRequest petRequest,
         @PathVariable("ownerId") @Min(1) int ownerId) {
 
+        log.info("[request from api-gateway to customers-service] POST /owners/{}/pets: creating pet {}", ownerId, petRequest);
         Owner owner = ownerRepository.findById(ownerId)
             .orElseThrow(() -> new ResourceNotFoundException("Owner " + ownerId + " not found"));
 
         final Pet pet = new Pet();
-        owner.addPet(pet);
-        return save(pet, petRequest);
+        pet.setOwner(owner);
+        Pet saved = save(pet, petRequest);
+        owner.addPet(saved);
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("petId", saved.getId());
+        data.put("ownerId", ownerId);
+        data.put("ownerFirstName", owner.getFirstName());
+        data.put("ownerLastName", owner.getLastName());
+        data.put("name", saved.getName());
+        data.put("birthDate", saved.getBirthDate() == null ? null
+            : saved.getBirthDate().toInstant().atZone(ZoneId.systemDefault()).toLocalDate().toString());
+        outboxService.enqueue(EventTopics.PETS, "Pet", String.valueOf(saved.getId()), "PetCreated", data);
+        log.info("[database] Saved pet; [kafka:{}] queued PetCreated event: {}", EventTopics.PETS, saved);
+        log.info("[response from customers-service to api-gateway] POST /owners/{}/pets: pet created {}", ownerId, saved);
+        return saved;
     }
 
     @PutMapping("/owners/*/pets/{petId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void processUpdateForm(@Valid @RequestBody PetRequest petRequest,
                                   @PathVariable("petId") @Min(1) int petId) {
+        log.info("[request from api-gateway to customers-service] PUT /owners/*/pets/{}: updating pet {}", petId, petRequest);
         Pet pet = findPetById(petId);
-        save(pet, petRequest);
+        Pet saved = save(pet, petRequest);
+        log.info("[database] Saved pet: {}", saved);
+        log.info("[response from customers-service to api-gateway] PUT /owners/*/pets/{}: pet updated (204 No Content)", petId);
     }
 
     private Pet save(final Pet pet, final PetRequest petRequest) {
@@ -82,14 +111,16 @@ class PetResource {
         petRepository.findPetTypeById(petRequest.typeId())
             .ifPresent(pet::setType);
 
-        log.info("Saving pet {}", pet);
         return petRepository.save(pet);
     }
 
     @GetMapping("owners/*/pets/{petId}")
     public PetDetails findPet(@PathVariable("petId") int petId) {
+        log.info("[request from api-gateway to customers-service] GET /owners/*/pets/{}: finding pet", petId);
         Pet pet = findPetById(petId);
-        return new PetDetails(pet);
+        PetDetails details = new PetDetails(pet);
+        log.info("[response from customers-service to api-gateway] GET /owners/*/pets/{}: pet found {}", petId, details);
+        return details;
     }
 
 

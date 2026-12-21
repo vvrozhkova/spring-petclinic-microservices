@@ -24,9 +24,14 @@ import org.springframework.http.HttpStatus;
 import org.springframework.samples.petclinic.customers.web.mapper.OwnerEntityMapper;
 import org.springframework.samples.petclinic.customers.model.Owner;
 import org.springframework.samples.petclinic.customers.model.OwnerRepository;
+import org.springframework.samples.petclinic.customers.outbox.EventTopics;
+import org.springframework.samples.petclinic.customers.outbox.OutboxService;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -45,10 +50,12 @@ class OwnerResource {
 
     private final OwnerRepository ownerRepository;
     private final OwnerEntityMapper ownerEntityMapper;
+    private final OutboxService outboxService;
 
-    OwnerResource(OwnerRepository ownerRepository, OwnerEntityMapper ownerEntityMapper) {
+    OwnerResource(OwnerRepository ownerRepository, OwnerEntityMapper ownerEntityMapper, OutboxService outboxService) {
         this.ownerRepository = ownerRepository;
         this.ownerEntityMapper = ownerEntityMapper;
+        this.outboxService = outboxService;
     }
 
     /**
@@ -56,10 +63,19 @@ class OwnerResource {
      */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @Transactional
     public Owner createOwner(@Valid @RequestBody OwnerRequest ownerRequest) {
+        log.info("[request from api-gateway to customers-service] POST /owners: creating owner {}", ownerRequest);
         Owner owner = ownerEntityMapper.map(new Owner(), ownerRequest);
-        log.info("Creating owner {}", owner);
-        return ownerRepository.save(owner);
+        Owner saved = ownerRepository.save(owner);
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("ownerId", saved.getId());
+        data.put("firstName", saved.getFirstName());
+        data.put("lastName", saved.getLastName());
+        outboxService.enqueue(EventTopics.OWNERS, "Owner", String.valueOf(saved.getId()), "OwnerCreated", data);
+        log.info("[database] Saved owner; [kafka:{}] queued OwnerCreated event: {}", EventTopics.OWNERS, saved);
+        log.info("[response from customers-service to api-gateway] POST /owners: owner created {}", saved);
+        return saved;
     }
 
     /**
@@ -67,7 +83,14 @@ class OwnerResource {
      */
     @GetMapping(value = "/{ownerId}")
     public Optional<Owner> findOwner(@PathVariable("ownerId") @Min(1) int ownerId) {
-        return ownerRepository.findById(ownerId);
+        log.info("[request from api-gateway to customers-service] GET /owners/{}: finding owner", ownerId);
+        Optional<Owner> owner = ownerRepository.findById(ownerId);
+        if (owner.isPresent()) {
+            log.info("[response from customers-service to api-gateway] GET /owners/{}: owner found {}", ownerId, owner.get());
+        } else {
+            log.info("[response from customers-service to api-gateway] GET /owners/{}: owner not found", ownerId);
+        }
+        return owner;
     }
 
     /**
@@ -75,7 +98,10 @@ class OwnerResource {
      */
     @GetMapping
     public List<Owner> findAll() {
-        return ownerRepository.findAll();
+        log.info("[request from api-gateway to customers-service] GET /owners: listing owners");
+        List<Owner> owners = ownerRepository.findAll();
+        log.info("[response from customers-service to api-gateway] GET /owners: owners listed {}", owners);
+        return owners;
     }
 
     /**
@@ -84,10 +110,12 @@ class OwnerResource {
     @PutMapping(value = "/{ownerId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void updateOwner(@PathVariable("ownerId") @Min(1) int ownerId, @Valid @RequestBody OwnerRequest ownerRequest) {
+        log.info("[request from api-gateway to customers-service] PUT /owners/{}: updating owner {}", ownerId, ownerRequest);
         final Owner ownerModel = ownerRepository.findById(ownerId).orElseThrow(() -> new ResourceNotFoundException("Owner " + ownerId + " not found"));
 
         ownerEntityMapper.map(ownerModel, ownerRequest);
-        log.info("Saving owner {}", ownerModel);
         ownerRepository.save(ownerModel);
+        log.info("[database] Saved owner: {}", ownerModel);
+        log.info("[response from customers-service to api-gateway] PUT /owners/{}: owner updated (204 No Content)", ownerId);
     }
 }
