@@ -80,11 +80,36 @@ tests:
       kafka.enabled: false
     asserts:
       - failedTemplate: { errorPattern: "services.notificationsService.enabled requires kafka.enabled" }
+  - it: gives Redis and Kafka addresses to realtime-gateway-service
+    template: templates/services-deployment.yaml
+    documentSelector: { path: metadata.name, value: realtime-gateway-service }
+    asserts:
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: REDIS_HOST, value: redis-server } }
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: REDIS_PORT, value: "6379" } }
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: KAFKA_BOOTSTRAP_SERVERS, value: "kafka-server:9092" } }
+      - equal: { path: "spec.template.spec.initContainers[0].name", value: wait-for-redis }
+      - equal: { path: "spec.template.spec.initContainers[1].name", value: wait-for-kafka }
+  - it: refuses realtime-gateway-service without Redis
+    template: templates/services-deployment.yaml
+    set:
+      redis.enabled: false
+      services.appointmentsService.enabled: false
+      services.notificationsService.enabled: false
+    asserts:
+      - failedTemplate: { errorPattern: "services.realtimeGatewayService.enabled requires redis.enabled" }
+  - it: refuses realtime-gateway-service without Kafka
+    template: templates/services-deployment.yaml
+    set:
+      kafka.enabled: false
+      services.notificationsService.enabled: false
+    asserts:
+      - failedTemplate: { errorPattern: "services.realtimeGatewayService.enabled requires kafka.enabled" }
   - it: disables the outbox publishers without Kafka
     template: templates/services-deployment.yaml
     set:
       kafka.enabled: false
       services.notificationsService.enabled: false
+      services.realtimeGatewayService.enabled: false
     documentSelector: { path: metadata.name, value: customers-service }
     asserts:
       - contains: { path: "spec.template.spec.containers[0].env", content: { name: PETCLINIC_OUTBOX_ENABLED, value: "false" } }

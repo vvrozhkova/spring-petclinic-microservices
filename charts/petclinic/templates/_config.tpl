@@ -88,7 +88,7 @@ Usage: include "petclinic.config.service" (dict "root" $ "key" "apiGateway")
 */}}
 {{- define "petclinic.config.service" -}}
 {{- $root := .root -}}
-{{- $calls := dict "apiGateway" (list "customersService" "visitsService" "appointmentsService" "notificationsService" "vetsService" "genaiService") "genaiService" (list "customersService" "vetsService") -}}
+{{- $calls := dict "apiGateway" (list "customersService" "visitsService" "appointmentsService" "notificationsService" "realtimeGatewayService" "vetsService" "genaiService") "genaiService" (list "customersService" "vetsService") -}}
 {{- $targets := list -}}
 {{- range (default (list) (get $calls .key)) -}}
 {{- if include "petclinic.enabled" (dict "root" $root "key" .) -}}

@@ -301,6 +301,30 @@ services:
     ports:
      - 8086:8086
 
+  realtime-gateway-service:
+    image: springcommunity/spring-petclinic-realtime-gateway-service
+    container_name: realtime-gateway-service
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    environment:
+      - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-docker,elk}
+      - REDIS_HOST=${REDIS_HOST:-redis-server}
+      - REDIS_PORT=${REDIS_PORT:-6379}
+      - KAFKA_BOOTSTRAP_SERVERS=${KAFKA_BOOTSTRAP_SERVERS:-kafka-server:29092}
+    depends_on:
+      config-server:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+      redis-server:
+        condition: service_healthy
+      kafka-server:
+        condition: service_healthy
+    ports:
+     - 8087:8087
+
   genai-service:
     image: springcommunity/spring-petclinic-genai-service
     container_name: genai-service

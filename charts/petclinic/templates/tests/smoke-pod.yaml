@@ -87,7 +87,7 @@ spec:
             echo "admin-server: $n of the $2 pods of $1 UP"
             [ "$n" -eq "$2" ]
           }
-          {{- range $key := list "apiGateway" "customersService" "visitsService" "appointmentsService" "notificationsService" "vetsService" "genaiService" }}
+          {{- range $key := list "apiGateway" "customersService" "visitsService" "appointmentsService" "notificationsService" "realtimeGatewayService" "vetsService" "genaiService" }}
           {{- $service := include "petclinic.service" (dict "root" $ "key" $key) | fromYaml }}
           {{- if $service.enabled }}
           up {{ kebabcase $key }} {{ $service.replicas }}

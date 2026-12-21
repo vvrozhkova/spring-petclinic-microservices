@@ -59,6 +59,12 @@ services:
         limits:
           memory: 1G
 
+  realtime-gateway-service:
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+
   vets-service:
     deploy:
       resources:

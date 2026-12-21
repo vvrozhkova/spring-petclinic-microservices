@@ -31,6 +31,7 @@ customersService: { port: 8081, grpcPort: 9095, database: true }
 visitsService: { port: 8082, grpcPort: 9096, database: true }
 appointmentsService: { port: 8085, database: true }
 notificationsService: { port: 8086 }
+realtimeGatewayService: { port: 8087 }
 vetsService: { port: 8083, grpcPort: 9097, database: true }
 genaiService: { port: 8084 }
 apiGateway: { port: 8080 }
@@ -112,6 +113,12 @@ Usage: include "petclinic.validate" (dict "root" $ "key" "vetsService" "service"
 {{- end -}}
 {{- if and (eq .key "notificationsService") (not .root.Values.kafka.enabled) -}}
 {{- fail "services.notificationsService.enabled requires kafka.enabled: it consumes the events of Kafka" -}}
+{{- end -}}
+{{- if and (eq .key "realtimeGatewayService") (not .root.Values.redis.enabled) -}}
+{{- fail "services.realtimeGatewayService.enabled requires redis.enabled: it fans the schedule changes out across its replicas through Redis" -}}
+{{- end -}}
+{{- if and (eq .key "realtimeGatewayService") (not .root.Values.kafka.enabled) -}}
+{{- fail "services.realtimeGatewayService.enabled requires kafka.enabled: it consumes the appointments events of Kafka" -}}
 {{- end -}}
 {{- end -}}
 

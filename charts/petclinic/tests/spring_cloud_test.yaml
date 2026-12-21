@@ -10,7 +10,7 @@ tests:
   - it: deploys the services of docker-compose.yml, without genai-service
     templates: [templates/services-deployment.yaml, templates/services-svc.yaml]
     asserts:
-      - hasDocuments: { count: 9 }
+      - hasDocuments: { count: 10 }
   - it: uses the docker profile, without the configuration of the kubernetes-native mode
     template: templates/services-deployment.yaml
     documentSelector: { path: metadata.name, value: vets-service }
@@ -40,7 +40,7 @@ tests:
   - it: has no metrics Service without actuators
     template: templates/services-metrics-svc.yaml
     asserts:
-      - hasDocuments: { count: 8 }
+      - hasDocuments: { count: 9 }
       - notEqual: { path: metadata.name, value: config-server-metrics }
   - it: pins the configuration repository
     template: templates/services-deployment.yaml
@@ -68,6 +68,7 @@ tests:
       - equal: { path: metadata.name, value: petclinic-config-repo }
       - exists: { path: 'data["application.yml"]' }
       - exists: { path: 'data["customers-service.yml"]' }
+      - exists: { path: 'data["realtime-gateway-service.yml"]' }
       - matchRegex: { path: 'data["application.yml"]', pattern: "db/postgresql/schema.sql" }
   - it: always runs one pod of the singletons
     template: templates/services-deployment.yaml
