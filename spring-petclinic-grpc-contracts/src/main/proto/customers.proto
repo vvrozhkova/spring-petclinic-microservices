@@ -6,57 +6,105 @@ option java_package = "org.springframework.samples.petclinic.grpc.customers";
 option java_multiple_files = true;
 option java_outer_classname = "CustomersProto";
 
+// Customer registry: owners, their pets and pet types.
 service CustomersService {
+  // Returns an owner with all of the owner's pets.
+  // owner_id must be >= 1, otherwise INVALID_ARGUMENT is returned.
+  // Returns NOT_FOUND when the owner does not exist.
   rpc GetOwner (GetOwnerRequest) returns (Owner);
+
+  // Returns all owners with their pets. Returns an empty list when there are no owners.
   rpc ListOwners (ListOwnersRequest) returns (ListOwnersResponse);
+
+  // Creates an owner and queues an OwnerCreated event when the outbox is enabled.
+  // first_name, last_name, address, city and telephone are required;
+  // telephone must contain at most 12 digits. Violations return INVALID_ARGUMENT.
   rpc CreateOwner (CreateOwnerRequest) returns (Owner);
+
+  // Adds a pet to an existing owner and queues a PetCreated event when the outbox is enabled.
+  // owner_id must be >= 1, name must not be empty, birth_date must be an ISO-8601 date
+  // (yyyy-MM-dd) or instant and must not be in the future; violations return INVALID_ARGUMENT.
+  // An unknown type_id is stored as a pet without a type.
+  // Returns NOT_FOUND when the owner does not exist.
   rpc AddPet (AddPetRequest) returns (Pet);
 }
 
+// Request to fetch one owner.
 message GetOwnerRequest {
+  // Owner identifier, must be >= 1.
   int32 owner_id = 1;
 }
 
+// Request to list all owners; has no fields.
 message ListOwnersRequest {
 }
 
+// List of all owners.
 message ListOwnersResponse {
+  // Owners with their pets.
   repeated Owner owners = 1;
 }
 
+// Request to create an owner.
 message CreateOwnerRequest {
+  // Owner's first name, required.
   string first_name = 1;
+  // Owner's last name, required.
   string last_name = 2;
+  // Street address, required.
   string address = 3;
+  // City, required.
   string city = 4;
+  // Telephone number: required, at most 12 digits, no fractional part.
   string telephone = 5;
 }
 
+// Request to add a pet to an owner.
 message AddPetRequest {
+  // Identifier of the existing owner, must be >= 1.
   int32 owner_id = 1;
+  // Pet name, must not be empty.
   string name = 2;
+  // Birth date in yyyy-MM-dd format (ISO-8601 instant is also accepted); empty means unknown.
   string birth_date = 3;
+  // Pet type identifier; an unknown id results in a pet without a type.
   int32 type_id = 4;
 }
 
+// Owner with pets.
 message Owner {
+  // Owner identifier assigned by the service.
   int32 id = 1;
+  // Owner's first name.
   string first_name = 2;
+  // Owner's last name.
   string last_name = 3;
+  // Street address.
   string address = 4;
+  // City.
   string city = 5;
+  // Telephone number.
   string telephone = 6;
+  // Pets belonging to the owner.
   repeated Pet pets = 7;
 }
 
+// Pet of an owner.
 message Pet {
+  // Pet identifier assigned by the service.
   int32 id = 1;
+  // Pet name.
   string name = 2;
+  // Birth date in yyyy-MM-dd format; empty when unknown.
   string birth_date = 3;
+  // Pet type; not set when the pet has no known type.
   PetType type = 4;
 }
 
+// Pet type.
 message PetType {
+  // Pet type identifier.
   int32 id = 1;
+  // Pet type name.
   string name = 2;
 }

@@ -6,21 +6,33 @@ option java_package = "org.springframework.samples.petclinic.grpc.visits";
 option java_multiple_files = true;
 option java_outer_classname = "VisitsProto";
 
+// Clinic visits of pets.
 service VisitsService {
+  // Returns visits for the given pet ids.
+  // An empty pet_ids list returns an empty response; unknown pet ids are ignored.
   rpc ListVisitsForPets (ListVisitsForPetsRequest) returns (ListVisitsForPetsResponse);
 }
 
+// Request to list visits for a set of pets.
 message ListVisitsForPetsRequest {
+  // Pet identifiers to look up visits for.
   repeated int32 pet_ids = 1;
 }
 
+// Visits of the requested pets.
 message ListVisitsForPetsResponse {
+  // Visits matching the requested pet ids.
   repeated Visit visits = 1;
 }
 
+// Clinic visit of a pet.
 message Visit {
+  // Visit identifier.
   int32 id = 1;
+  // Pet identifier.
   int32 pet_id = 2;
+  // Visit date in yyyy-MM-dd format.
   string date = 3;
+  // Visit description.
   string description = 4;
 }
