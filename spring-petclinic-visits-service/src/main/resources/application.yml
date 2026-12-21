@@ -32,6 +32,13 @@ spring:
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.apache.kafka.common.serialization.StringSerializer
+  grpc:
+    server:
+      enabled: ${petclinic.grpc.enabled}
+      port: ${GRPC_SERVER_PORT:9096}
+petclinic:
+  grpc:
+    enabled: ${PETCLINIC_GRPC_ENABLED:false}
 ---
 spring:
   config:
