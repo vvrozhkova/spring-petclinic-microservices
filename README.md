@@ -20,6 +20,7 @@ If everything goes well, you can access the following services at given location
 * Discovery Server - http://localhost:8761
 * Config Server - http://localhost:8888
 * Vue.js frontend (API Gateway) - http://localhost:8080
+* Unified API documentation (Swagger UI, Scalar, grpcui) - http://localhost:8080/docs
 * Customers, Vets, Visits, Appointments, Notifications, Realtime Gateway and GenAI Services - random port, check Eureka Dashboard
 * Redis - localhost:6379 (ephemeral shared state)
 * Kafka - localhost:9092 (business events)
