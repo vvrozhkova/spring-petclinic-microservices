@@ -1,0 +1,62 @@
+syntax = "proto3";
+
+package petclinic.customers.v1;
+
+option java_package = "org.springframework.samples.petclinic.grpc.customers";
+option java_multiple_files = true;
+option java_outer_classname = "CustomersProto";
+
+service CustomersService {
+  rpc GetOwner (GetOwnerRequest) returns (Owner);
+  rpc ListOwners (ListOwnersRequest) returns (ListOwnersResponse);
+  rpc CreateOwner (CreateOwnerRequest) returns (Owner);
+  rpc AddPet (AddPetRequest) returns (Pet);
+}
+
+message GetOwnerRequest {
+  int32 owner_id = 1;
+}
+
+message ListOwnersRequest {
+}
+
+message ListOwnersResponse {
+  repeated Owner owners = 1;
+}
+
+message CreateOwnerRequest {
+  string first_name = 1;
+  string last_name = 2;
+  string address = 3;
+  string city = 4;
+  string telephone = 5;
+}
+
+message AddPetRequest {
+  int32 owner_id = 1;
+  string name = 2;
+  string birth_date = 3;
+  int32 type_id = 4;
+}
+
+message Owner {
+  int32 id = 1;
+  string first_name = 2;
+  string last_name = 3;
+  string address = 4;
+  string city = 5;
+  string telephone = 6;
+  repeated Pet pets = 7;
+}
+
+message Pet {
+  int32 id = 1;
+  string name = 2;
+  string birth_date = 3;
+  PetType type = 4;
+}
+
+message PetType {
+  int32 id = 1;
+  string name = 2;
+}
