@@ -9,6 +9,18 @@ spring:
     admin:
       client:
         enabled: false
+  grpc:
+    client:
+      enabled: ${petclinic.grpc.enabled}
+      channel:
+        customers:
+          target: ${GRPC_CUSTOMERS_TARGET:static://customers-service:9095}
+          default:
+            deadline: 10s
+        vets:
+          target: ${GRPC_VETS_TARGET:static://vets-service:9097}
+          default:
+            deadline: 10s
   ai:
     chat:
       client:
@@ -32,6 +44,9 @@ logging:
           chat:
             client:
               advisor: DEBUG
+petclinic:
+  grpc:
+    enabled: ${PETCLINIC_GRPC_ENABLED:false}
 ---
 spring:
   config:

@@ -12,8 +12,6 @@ import org.springframework.samples.petclinic.genai.dto.PetRequest;
 import org.springframework.samples.petclinic.genai.dto.Vet;
 import org.springframework.stereotype.Component;
 import tools.jackson.core.JacksonException;
-import jakarta.validation.constraints.Digits;
-import jakarta.validation.constraints.NotBlank;
 
 /**
  * This class defines the @Bean functions that the LLM provider will invoke when it
@@ -71,11 +69,4 @@ class PetclinicTools {
 		return petclinicAiProvider.addPetToOwner(ownerId, petRequest);
 	}
 
-}
-
-record OwnerRequest(@NotBlank String firstName,
-        @NotBlank String lastName,
-        @NotBlank String address,
-        @NotBlank String city,
-        @NotBlank @Digits(fraction = 0, integer = 12) String telephone) {
 }

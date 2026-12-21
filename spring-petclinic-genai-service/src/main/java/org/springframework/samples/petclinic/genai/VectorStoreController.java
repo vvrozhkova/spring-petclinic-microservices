@@ -10,13 +10,11 @@ import org.springframework.ai.document.DocumentReader;
 import org.springframework.ai.reader.JsonReader;
 import org.springframework.boot.context.event.ApplicationStartedEvent;
 import org.springframework.context.event.EventListener;
-import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.samples.petclinic.genai.dto.Vet;
 import org.springframework.stereotype.Component;
-import org.springframework.web.reactive.function.client.WebClient;
 import tools.jackson.core.JacksonException;
 
 import java.io.File;
@@ -39,10 +37,10 @@ public class VectorStoreController {
 	private final Logger logger = LoggerFactory.getLogger(VectorStoreController.class);
 
 	private final VectorStore vectorStore;
-    private final WebClient webClient;
+    private final VetsClient vetsClient;
 
-    public VectorStoreController(VectorStore vectorStore, WebClient.Builder webClientBuilder) {
-		this.webClient = webClientBuilder.build();
+    public VectorStoreController(VectorStore vectorStore, VetsClient vetsClient) {
+		this.vetsClient = vetsClient;
 		this.vectorStore = vectorStore;
 	}
 
@@ -63,13 +61,7 @@ public class VectorStoreController {
 		// If vectorstore.json is deleted, the data will be loaded on startup every time.
 		// Warning - this can be costly in terms of credits used with the AI provider.
 		// Fetches all Vet entites and creates a document per vet
-        String vetsHostname = "http://vets-service/";
-        List<Vet> vets = webClient
-	            .get()
-	            .uri(vetsHostname + "vets")
-	            .retrieve()
-	            .bodyToMono(new ParameterizedTypeReference<List<Vet>>() {})
-	            .block();
+        List<Vet> vets = vetsClient.getAllVets();
 
 
 		Resource vetsAsJson = convertListToJsonResource(vets);
