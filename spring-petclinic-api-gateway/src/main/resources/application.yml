@@ -59,6 +59,21 @@ spring:
                 - CircuitBreaker=name=genaiCircuitBreaker,fallbackUri=/fallback
   reactor:
     context-propagation: auto
+  grpc:
+    client:
+      enabled: ${petclinic.grpc.enabled}
+      channel:
+        customers:
+          target: ${GRPC_CUSTOMERS_TARGET:static://customers-service:9095}
+          default:
+            deadline: 10s
+        visits:
+          target: ${GRPC_VISITS_TARGET:static://visits-service:9096}
+          default:
+            deadline: 10s
+petclinic:
+  grpc:
+    enabled: ${PETCLINIC_GRPC_ENABLED:false}
 ---
 spring:
   config:

@@ -19,14 +19,14 @@ class VisitsServiceClientIntegrationTest {
 
     private static final Integer PET_ID = 1;
 
-    private VisitsServiceClient visitsServiceClient;
+    private VisitsRestServiceClient visitsServiceClient;
 
     private MockWebServer server;
 
     @BeforeEach
     void setUp() {
         server = new MockWebServer();
-        visitsServiceClient = new VisitsServiceClient(WebClient.builder());
+        visitsServiceClient = new VisitsRestServiceClient(WebClient.builder());
         visitsServiceClient.setHostname(server.url("/").toString());
     }
 
