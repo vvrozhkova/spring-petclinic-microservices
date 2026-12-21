@@ -115,6 +115,32 @@ You can check out the [README](scripts/chaos/README.md) for more information abo
 
 Use `./scripts/stop_all.sh` to stop all the Java applications and the docker-compose infrastructure containers started by `run_all.sh`.
 
+## Internal gRPC communication
+
+REST APIs stay available and are still used by the browser through `api-gateway`. Internal service-to-service calls can be switched to gRPC with `.env` (or Helm value `grpc.enabled`):
+
+| Env variable | Default | Effect |
+|---|---|---|
+| `PETCLINIC_GRPC_ENABLED` | `false` | Switches internal clients to gRPC (servers start listening only when `true`) |
+| `GRPC_CUSTOMERS_TARGET` | `static://customers-service:9095` | gRPC endpoint of `customers-service` used by `api-gateway` and `genai-service` |
+| `GRPC_VISITS_TARGET` | `static://visits-service:9096` | gRPC endpoint of `visits-service` used by `api-gateway` |
+| `GRPC_VETS_TARGET` | `static://vets-service:9097` | gRPC endpoint of `vets-service` used by `genai-service` |
+| `GRPC_SERVER_PORT` | `9095`/`9096`/`9097` | Listen port of each gRPC server (`customers`/`visits`/`vets`) |
+
+When gRPC is enabled, `api-gateway` loads owners and visits over gRPC, and `genai-service` lists/creates owners, adds pets and lists vets over gRPC. Public REST endpoints, `appointments-service`, `notifications-service` and Kafka/Redis flows are unchanged. The gRPC contracts live in `spring-petclinic-grpc-contracts` (`src/main/proto`).
+
+Local run of the Java applications with gRPC (infrastructure in Docker):
+
+```bash
+PETCLINIC_GRPC_ENABLED=true \
+GRPC_CUSTOMERS_TARGET=static://localhost:9095 \
+GRPC_VISITS_TARGET=static://localhost:9096 \
+GRPC_VETS_TARGET=static://localhost:9097 \
+./scripts/run_all.sh
+```
+
+The docker-compose stack publishes gRPC ports `9095` (customers), `9096` (visits) and `9097` (vets); set `PETCLINIC_GRPC_ENABLED=true` in `.env` and restart the stack to enable gRPC.
+
 ## Deploying on Kubernetes with Helm
 
 The [`charts/petclinic`](charts/petclinic) directory contains a Helm chart that deploys PetClinic on Kubernetes,
@@ -154,6 +180,7 @@ The optional components of `docker-compose.yml` are disabled by default; Postgre
 | `redis.enabled` | Uses Redis (default), deployed by the chart or external (`redis.host`); required by appointments and notifications |
 | `kafka.enabled` | Uses Kafka (default), deployed by the chart or external (`kafka.host`); required by notifications |
 | `ingress.enabled` | Exposes `api-gateway` through an Ingress |
+| `grpc.enabled` | Switches internal service calls to gRPC and exposes gRPC ports on the customers, visits and vets Services |
 
 Example with MySQL and an Ingress:
 
@@ -186,7 +213,7 @@ This project consists of several microservices:
 - **Config Server**: Centralized configuration management for all services.
 - **Discovery Server**: Eureka-based service registry.
 
-Each service has its own specific role and communicates via REST APIs. Redis holds ephemeral shared state (appointment slot holds, schedule cache, notification dedupe, reminders and rate limits). Kafka carries durable business events (`OwnerCreated`, `PetCreated`, `VisitCreated`, `AppointmentBooked`, `AppointmentCancelled`) from transactional outboxes to notifications-service with at-least-once delivery.
+Each service has its own specific role and communicates via REST APIs, with optional gRPC for internal service-to-service calls (`PETCLINIC_GRPC_ENABLED`, disabled by default). Redis holds ephemeral shared state (appointment slot holds, schedule cache, notification dedupe, reminders and rate limits). Kafka carries durable business events (`OwnerCreated`, `PetCreated`, `VisitCreated`, `AppointmentBooked`, `AppointmentCancelled`) from transactional outboxes to notifications-service with at-least-once delivery.
 
 
 ![Spring Petclinic Microservices screenshot](docs/application-screenshot.png)

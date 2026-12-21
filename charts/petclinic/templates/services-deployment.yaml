@@ -264,12 +264,20 @@ spec:
               value: "false"
             {{- end }}
             {{- end }}
+            {{- if and $.Values.grpc.enabled (or $service.grpcPort (eq $key "apiGateway") (eq $key "genaiService")) }}
+            - name: PETCLINIC_GRPC_ENABLED
+              value: "true"
+            {{- end }}
             {{- with $service.env }}
             {{- toYaml . | nindent 12 }}
             {{- end }}
           ports:
             - name: http
               containerPort: {{ $service.port }}
+            {{- if and $.Values.grpc.enabled $service.grpcPort }}
+            - name: grpc
+              containerPort: {{ $service.grpcPort }}
+            {{- end }}
             {{- if $service.actuator }}
             - name: management
               containerPort: {{ $.Values.managementPort }}
