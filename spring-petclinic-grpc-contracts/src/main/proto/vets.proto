@@ -1,0 +1,30 @@
+syntax = "proto3";
+
+package petclinic.vets.v1;
+
+option java_package = "org.springframework.samples.petclinic.grpc.vets";
+option java_multiple_files = true;
+option java_outer_classname = "VetsProto";
+
+service VetsService {
+  rpc ListVets (ListVetsRequest) returns (ListVetsResponse);
+}
+
+message ListVetsRequest {
+}
+
+message ListVetsResponse {
+  repeated Vet vets = 1;
+}
+
+message Vet {
+  int32 id = 1;
+  string first_name = 2;
+  string last_name = 3;
+  repeated Specialty specialties = 4;
+}
+
+message Specialty {
+  int32 id = 1;
+  string name = 2;
+}

@@ -1,0 +1,26 @@
+syntax = "proto3";
+
+package petclinic.visits.v1;
+
+option java_package = "org.springframework.samples.petclinic.grpc.visits";
+option java_multiple_files = true;
+option java_outer_classname = "VisitsProto";
+
+service VisitsService {
+  rpc ListVisitsForPets (ListVisitsForPetsRequest) returns (ListVisitsForPetsResponse);
+}
+
+message ListVisitsForPetsRequest {
+  repeated int32 pet_ids = 1;
+}
+
+message ListVisitsForPetsResponse {
+  repeated Visit visits = 1;
+}
+
+message Visit {
+  int32 id = 1;
+  int32 pet_id = 2;
+  string date = 3;
+  string description = 4;
+}

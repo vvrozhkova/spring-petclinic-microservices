@@ -16,7 +16,9 @@ import org.springframework.samples.petclinic.customers.model.PetRepository;
 import org.springframework.samples.petclinic.customers.model.PetType;
 import org.springframework.samples.petclinic.customers.outbox.EventTopics;
 import org.springframework.samples.petclinic.customers.outbox.OutboxService;
+import org.springframework.samples.petclinic.customers.service.PetService;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -37,6 +39,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
  * @author Maciej Szarlinski
  */
 @WebMvcTest(PetResource.class)
+@Import(PetService.class)
 @ActiveProfiles("test")
 class PetResourceTest {
 
