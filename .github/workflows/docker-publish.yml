@@ -85,6 +85,10 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           for module in $(sed -n 's:.*<module>\(.*\)</module>.*:\1:p' pom.xml); do
+            # Library modules, such as spring-petclinic-grpc-contracts, do not produce images
+            if ! grep -q '<id>buildDocker</id>' "$module/pom.xml"; then
+              continue
+            fi
             docker buildx imagetools create \
               -t "springcommunity/${module}:latest" \
               "springcommunity/${module}:${VERSION}"
