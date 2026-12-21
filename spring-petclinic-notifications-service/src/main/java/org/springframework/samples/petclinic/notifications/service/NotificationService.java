@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -499,14 +500,26 @@ public class NotificationService {
         return data;
     }
 
+    @Schema(description = "Notification entry in the feed")
     public record NotificationItem(
+        @Schema(description = "Unique notification identifier", example = "3f1c2a9e-7b8d-4f0a-9c1e-2d3b4a5c6d7e")
         String id,
+        @Schema(description = "Identifier of the source domain event", example = "1f0a2b3c-4d5e-6f70-8a9b-0c1d2e3f4a5b")
         String eventId,
+        @Schema(description = "Notification type",
+            example = "APPOINTMENT_BOOKED",
+            allowableValues = {"OWNER_CREATED", "PET_CREATED", "VISIT_CREATED", "APPOINTMENT_BOOKED",
+                "APPOINTMENT_CANCELLED", "APPOINTMENT_REMINDER"})
         String type,
+        @Schema(description = "Short notification title", example = "Appointment booked")
         String title,
+        @Schema(description = "Human-readable notification message", example = "Appointment for pet Leo (cat), owner George Franklin, with James Carter on 2026-12-21 at 10:30")
         String message,
+        @Schema(description = "Timestamp when the source event occurred (ISO-8601)", example = "2026-12-21T09:15:00Z")
         String createdAt,
+        @Schema(description = "Event-specific payload data")
         Map<String, Object> data,
+        @Schema(description = "Whether the notification has been marked as read", example = "false")
         Boolean read) {
 
         public NotificationItem(
@@ -521,7 +534,12 @@ public class NotificationService {
         }
     }
 
-    public record NotificationFeed(List<NotificationItem> items, long unreadCount) {
+    @Schema(description = "Notification feed with unread counter")
+    public record NotificationFeed(
+        @Schema(description = "Notifications ordered from newest to oldest")
+        List<NotificationItem> items,
+        @Schema(description = "Number of unread notifications", example = "5")
+        long unreadCount) {
     }
 
     record ReminderDetails(
