@@ -28,12 +28,13 @@ Kubernetes replaces config-server and discovery-server, which are not deployed:
   without any right on the API of Kubernetes.
 
 ```
-Ingress (optional) ──► api-gateway ──► Services ──► customers, visits, appointments, notifications, vets, genai (optional)
+Ingress (optional) ──► api-gateway ──► Services ──► customers, visits, appointments, notifications, realtime-gateway, vets, genai (optional)
                                                             │
                          admin-server ◄── each pod registers itself
                          ConfigMaps ──► /config/ of each pod
-                         PostgreSQL ◄── services + transactional outboxes ──► Kafka ──► notifications-service
-                         Redis ◄── appointments-service (slot holds, schedule cache), notifications-service (dedupe, feed, reminders)
+                         PostgreSQL ◄── services + transactional outboxes ──► Kafka ──► notifications-service, realtime-gateway-service
+                         Redis ◄── appointments-service (slot holds, schedule cache), notifications-service (dedupe, feed, reminders),
+                                  realtime-gateway-service (schedule change fan-out)
 ```
 
 ### `spring-cloud` mode
@@ -44,13 +45,14 @@ repository, by default the local `files/config-repo/` of the chart (or a Git rep
 in `configRepository.uri`).
 
 ```
-Ingress (optional) ──► api-gateway ──► customers, visits, appointments, notifications, vets, genai (optional)
+Ingress (optional) ──► api-gateway ──► customers, visits, appointments, notifications, realtime-gateway, vets, genai (optional)
                             │                      │
                             └──────────┬───────────┘
                          discovery-server (Eureka) ◄── admin-server
                          config-server ──► configuration repository (files/config-repo/)
-                         PostgreSQL ◄── services + transactional outboxes ──► Kafka ──► notifications-service
-                         Redis ◄── appointments-service (slot holds, schedule cache), notifications-service (dedupe, feed, reminders)
+                         PostgreSQL ◄── services + transactional outboxes ──► Kafka ──► notifications-service, realtime-gateway-service
+                         Redis ◄── appointments-service (slot holds, schedule cache), notifications-service (dedupe, feed, reminders),
+                                  realtime-gateway-service (schedule change fan-out)
 ```
 
 ```yaml
@@ -61,11 +63,11 @@ mode: spring-cloud
 
 | Container of `docker-compose.yml` | In the chart |
 |---|---|
-| customers, visits, appointments, notifications, vets, api-gateway, admin-server | Deployed |
+| customers, visits, appointments, notifications, realtime-gateway, vets, api-gateway, admin-server | Deployed |
 | config-server, discovery-server | Deployed in the `spring-cloud` mode only |
 | genai-service | `services.genaiService.enabled` (it needs an OpenAI key) |
-| redis-server | `redis.enabled`, deployed by the chart unless `redis.host` points to an existing server; required by appointments-service and notifications-service |
-| kafka-server | `kafka.enabled`, deployed by the chart unless `kafka.host` points to an existing broker; required by notifications-service |
+| redis-server | `redis.enabled`, deployed by the chart unless `redis.host` points to an existing server; required by appointments-service, notifications-service and realtime-gateway-service |
+| kafka-server | `kafka.enabled`, deployed by the chart unless `kafka.host` points to an existing broker; required by notifications-service and realtime-gateway-service |
 | tracing-server | `zipkin.enabled` |
 | prometheus-server | `prometheus.enabled`, scraping every pod through the headless Services `<name>-metrics` |
 | grafana-server | `grafana.enabled`, with `prometheus.enabled` |
@@ -80,11 +82,15 @@ transactional outbox tables in the database of the service; a scheduled publishe
 Kafka (`petclinic.owners`, `petclinic.pets`, `petclinic.visits`, `petclinic.appointments`).
 `notifications-service` consumes them with at-least-once delivery and deduplicates by event id
 in Redis, where it also keeps the notification feed, unread counter, delayed reminders and send
-rate limits. `appointments-service` uses Redis for short-lived slot holds and distributed slot
+rate limits. `realtime-gateway-service` consumes the appointment events, fans them out to its
+replicas through Redis Pub/Sub and pushes a `schedule-changed` message over WebSocket
+(`/api/realtime/ws` through api-gateway) to the clients subscribed to that veterinarian and date;
+the schedule itself is still fetched from REST. `appointments-service` uses Redis for short-lived slot holds and distributed slot
 locks (`SET NX PX`) and for the schedule cache; its durable appointments stay in PostgreSQL (or
 MySQL). Redis is ephemeral and reconstructible: both components run without persistence. With
-`kafka.enabled=false`, notifications-service cannot be enabled and the outbox publishers of the
-other services are disabled (`PETCLINIC_OUTBOX_ENABLED=false`).
+`kafka.enabled=false` or `redis.enabled=false`, notifications-service and realtime-gateway-service
+cannot be enabled, and the outbox publishers of the other services are disabled
+(`PETCLINIC_OUTBOX_ENABLED=false`).
 
 With `elk.enabled`, the services send their logs to `logstash-server:5000`; Logstash writes them to
 the daily indices `petclinic-logs-YYYY.MM.dd` of Elasticsearch, with a `service` field, and Kibana
@@ -151,6 +157,10 @@ ingress:
     cert-manager.io/cluster-issuer: my-issuer
   tlsSecretName: petclinic-tls
 ```
+
+WebSocket connections to `/api/realtime/ws` go through the same Ingress and gateway. Traefik and
+NGINX allow WebSocket upgrades by default; keep the proxy read timeout above the 25 second ping
+interval of the browser client so idle schedules stay connected.
 
 With MySQL instead of the default PostgreSQL, deployed by the chart, and two pods of
 vets-service. The Secret has the keys `password` and `root-password`:
@@ -344,7 +354,7 @@ mysql:
 | ingress.enabled | bool | `false` | Whether the application (the api-gateway service) is exposed by an Ingress. |
 | ingress.host | string | `"petclinic.local"` | Host name of the application. |
 | ingress.tlsSecretName | string | `""` | Secret of the TLS certificate. HTTP only when empty. |
-| kafka.enabled | bool | `true` | Whether the services use Kafka. It carries the reliable business events (owner, pet, visit, appointment) from the transactional outboxes to notifications-service. The chart deploys it, unless `kafka.host` points to an existing broker. |
+| kafka.enabled | bool | `true` | Whether the services use Kafka. It carries the reliable business events (owner, pet, visit, appointment) from the transactional outboxes to notifications-service and realtime-gateway-service. The chart deploys it, unless `kafka.host` points to an existing broker. |
 | kafka.host | string | `""` | Host of an existing Kafka broker. When empty, the chart deploys Kafka (one KRaft pod, without persistence: the topics are recreated and the events are in the outboxes). |
 | kafka.image | string | `"docker.io/apache/kafka:4.0.0"` | Image of the Kafka deployed by the chart. |
 | kafka.port | int | `9092` | Port of the Kafka broker. |
@@ -377,12 +387,12 @@ mysql:
 | prometheus.enabled | bool | `false` | Whether Prometheus (prometheus-server) is deployed, without persistence. |
 | prometheus.image | string | `"docker.io/prom/prometheus:v3.16.0"` | Image of Prometheus. |
 | prometheus.resources | object | `{"limits":{"memory":"256Mi"},"requests":{"cpu":"50m","memory":"256Mi"}}` | Resources of Prometheus. |
-| redis.enabled | bool | `true` | Whether the services use Redis. It holds ephemeral shared state (appointment slot holds, schedule cache, notification dedupe and reminders). The chart deploys it, unless `redis.host` points to an existing server. |
+| redis.enabled | bool | `true` | Whether the services use Redis. It holds ephemeral shared state (appointment slot holds, schedule cache, notification dedupe and reminders, live schedule change fan-out). The chart deploys it, unless `redis.host` points to an existing server. |
 | redis.host | string | `""` | Host of an existing Redis server. When empty, the chart deploys Redis (one pod, without persistence: the state is reconstructible). |
 | redis.image | string | `"docker.io/library/redis:7.4-alpine"` | Image of the Redis deployed by the chart. |
 | redis.port | int | `6379` | Port of the Redis server. |
 | redis.resources | object | `{"limits":{"memory":"128Mi"},"requests":{"cpu":"50m","memory":"128Mi"}}` | Resources of the Redis deployed by the chart. |
-| services | object | `{"adminServer":{},"apiGateway":{},"appointmentsService":{},"configServer":{},"customersService":{},"discoveryServer":{},"genaiService":{"enabled":false},"notificationsService":{},"vetsService":{},"visitsService":{}}` | The services of docker-compose.yml, in camelCase: `vetsService` deploys vets-service. Their ports and dependencies are set by the images: they are not values. configServer and discoveryServer are only deployed in the `spring-cloud` mode. |
+| services | object | `{"adminServer":{},"apiGateway":{},"appointmentsService":{},"configServer":{},"customersService":{},"discoveryServer":{},"genaiService":{"enabled":false},"notificationsService":{},"realtimeGatewayService":{},"vetsService":{},"visitsService":{}}` | The services of docker-compose.yml, in camelCase: `vetsService` deploys vets-service. Their ports and dependencies are set by the images: they are not values. configServer and discoveryServer are only deployed in the `spring-cloud` mode. |
 | test.image | string | `"docker.io/curlimages/curl:8.17.0"` | Image used by `helm test`. |
 | zipkin.enabled | bool | `false` | Whether Zipkin (tracing-server) is deployed. Otherwise, tracing is disabled. |
 | zipkin.image | string | `"docker.io/openzipkin/zipkin:3.6.1"` | Image of Zipkin. |

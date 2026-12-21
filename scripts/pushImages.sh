@@ -5,6 +5,7 @@ docker push ${REPOSITORY_PREFIX}/spring-petclinic-api-gateway:${VERSION}
 docker push ${REPOSITORY_PREFIX}/spring-petclinic-visits-service:${VERSION}
 docker push ${REPOSITORY_PREFIX}/spring-petclinic-appointments-service:${VERSION}
 docker push ${REPOSITORY_PREFIX}/spring-petclinic-notifications-service:${VERSION}
+docker push ${REPOSITORY_PREFIX}/spring-petclinic-realtime-gateway-service:${VERSION}
 docker push ${REPOSITORY_PREFIX}/spring-petclinic-vets-service:${VERSION}
 docker push ${REPOSITORY_PREFIX}/spring-petclinic-customers-service:${VERSION}
 docker push ${REPOSITORY_PREFIX}/spring-petclinic-admin-server:${VERSION}

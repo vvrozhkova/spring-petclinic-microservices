@@ -118,6 +118,9 @@
         "notificationsService": {
           "$ref": "#/definitions/service"
         },
+        "realtimeGatewayService": {
+          "$ref": "#/definitions/service"
+        },
         "vetsService": {
           "$ref": "#/definitions/service"
         },
@@ -138,6 +141,7 @@
         "visitsService",
         "appointmentsService",
         "notificationsService",
+        "realtimeGatewayService",
         "vetsService",
         "genaiService",
         "apiGateway",

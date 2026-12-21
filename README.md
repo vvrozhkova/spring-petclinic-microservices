@@ -20,7 +20,7 @@ If everything goes well, you can access the following services at given location
 * Discovery Server - http://localhost:8761
 * Config Server - http://localhost:8888
 * Vue.js frontend (API Gateway) - http://localhost:8080
-* Customers, Vets, Visits, Appointments, Notifications and GenAI Services - random port, check Eureka Dashboard
+* Customers, Vets, Visits, Appointments, Notifications, Realtime Gateway and GenAI Services - random port, check Eureka Dashboard
 * Redis - localhost:6379 (ephemeral shared state)
 * Kafka - localhost:9092 (business events)
 * Tracing Server (Zipkin) - http://localhost:9411/zipkin/ (we use [openzipkin](https://github.com/openzipkin/zipkin/tree/main/zipkin-server))
@@ -177,8 +177,8 @@ The optional components of `docker-compose.yml` are disabled by default; Postgre
 | `elk.enabled` | Deploys Elasticsearch, Logstash and Kibana, and sends the JSON logs of the services to Logstash |
 | `postgresql.enabled` | Uses PostgreSQL (default), deployed by the chart or external (`postgresql.host`) |
 | `mysql.enabled` | Uses MySQL instead of PostgreSQL, deployed by the chart or external (`mysql.host`) |
-| `redis.enabled` | Uses Redis (default), deployed by the chart or external (`redis.host`); required by appointments and notifications |
-| `kafka.enabled` | Uses Kafka (default), deployed by the chart or external (`kafka.host`); required by notifications |
+| `redis.enabled` | Uses Redis (default), deployed by the chart or external (`redis.host`); required by appointments, notifications and realtime-gateway |
+| `kafka.enabled` | Uses Kafka (default), deployed by the chart or external (`kafka.host`); required by notifications and realtime-gateway |
 | `ingress.enabled` | Exposes `api-gateway` through an Ingress |
 | `grpc.enabled` | Switches internal service calls to gRPC and exposes gRPC ports on the customers, visits and vets Services |
 
@@ -208,12 +208,13 @@ This project consists of several microservices:
 - **Visits Service**: Manages pet visit records.
 - **Appointments Service**: Books appointments with distributed Redis slot holds and publishes appointment events.
 - **Notifications Service**: Consumes Kafka business events, stores notifications and schedules reminders in Redis.
+- **Realtime Gateway Service**: Consumes Kafka appointment events, fans them out through Redis Pub/Sub and pushes veterinarian schedule changes to the browser over WebSocket.
 - **GenAI Service**: Provides a chatbot interface to the application.
 - **API Gateway**: Routes client requests to the appropriate services.
 - **Config Server**: Centralized configuration management for all services.
 - **Discovery Server**: Eureka-based service registry.
 
-Each service has its own specific role and communicates via REST APIs, with optional gRPC for internal service-to-service calls (`PETCLINIC_GRPC_ENABLED`, disabled by default). Redis holds ephemeral shared state (appointment slot holds, schedule cache, notification dedupe, reminders and rate limits). Kafka carries durable business events (`OwnerCreated`, `PetCreated`, `VisitCreated`, `AppointmentBooked`, `AppointmentCancelled`) from transactional outboxes to notifications-service with at-least-once delivery.
+Each service has its own specific role and communicates via REST APIs, with optional gRPC for internal service-to-service calls (`PETCLINIC_GRPC_ENABLED`, disabled by default), except the live schedule updates of realtime-gateway-service over WebSocket (`/api/realtime/ws` through api-gateway); the schedule itself is still fetched from REST. Redis holds ephemeral shared state (appointment slot holds, schedule cache, notification dedupe, reminders, rate limits and the realtime schedule change fan-out). Kafka carries durable business events (`OwnerCreated`, `PetCreated`, `VisitCreated`, `AppointmentBooked`, `AppointmentCancelled`) from transactional outboxes to notifications-service and realtime-gateway-service with at-least-once delivery.
 
 
 ![Spring Petclinic Microservices screenshot](docs/application-screenshot.png)
@@ -344,6 +345,9 @@ All those three REST controllers `OwnerResource`, `PetResource` and `VisitResour
   * @Timed: `petclinic.appointment`
 * `notifications-service` application has the following custom metrics enabled:
   * @Timed: `petclinic.notification`
+* `realtime-gateway-service` application has the following custom metrics enabled:
+  * Counters: `petclinic.realtime.events.consumed`, `petclinic.realtime.events.ignored`, `petclinic.realtime.messages.delivered`, `petclinic.realtime.errors`
+  * Gauges: `petclinic.realtime.sessions`, `petclinic.realtime.subscriptions`
 
 ## Centralized logging with ELK
 
@@ -393,7 +397,8 @@ curl -X POST http://localhost:5601/api/data_views/data_view \
 | Circuit Breaker                 | [Resilience4j fallback method](spring-petclinic-api-gateway/src/main/java/org/springframework/samples/petclinic/api/boundary/web/ApiGatewayController.java)  |
 | Grafana / Prometheus Monitoring | [Micrometer implementation](https://micrometer.io/), [Spring Boot Actuator Production Ready Metrics] |
 | Centralized logging / ELK | [Logstash pipeline](docker/logstash/pipeline/logstash.conf), [Logback configuration](spring-petclinic-customers-service/src/main/resources/logback-spring.xml) |
-| Redis / Kafka | [appointments-service](spring-petclinic-appointments-service/src/main/java/org/springframework/samples/petclinic/appointments/service/SlotHoldStore.java), [notifications-service](spring-petclinic-notifications-service/src/main/java/org/springframework/samples/petclinic/notifications/service/NotificationService.java) |
+| Redis / Kafka | [appointments-service](spring-petclinic-appointments-service/src/main/java/org/springframework/samples/petclinic/appointments/service/SlotHoldStore.java), [notifications-service](spring-petclinic-notifications-service/src/main/java/org/springframework/samples/petclinic/notifications/service/NotificationService.java), [realtime-gateway-service](spring-petclinic-realtime-gateway-service/src/main/java/org/springframework/samples/petclinic/realtime/service/AppointmentEventConsumer.java) |
+| WebSocket | [realtime-gateway-service](spring-petclinic-realtime-gateway-service/src/main/java/org/springframework/samples/petclinic/realtime/web/ScheduleWebSocketHandler.java), [browser client](spring-petclinic-api-gateway/src/main/resources/static/scripts/api/realtime.js) |
 
 | Front-end module   | Files                                                                                                                                                                                                 |
 |--------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|

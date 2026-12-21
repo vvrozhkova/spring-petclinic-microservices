@@ -40,3 +40,8 @@ scrape_configs:
   metrics_path: /actuator/prometheus
   static_configs:
   - targets: ['notifications-service:8086']
+
+- job_name: realtime-gateway-service
+  metrics_path: /actuator/prometheus
+  static_configs:
+  - targets: ['realtime-gateway-service:8087']

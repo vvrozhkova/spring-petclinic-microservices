@@ -27,8 +27,8 @@ config-server and discovery-server */}}
 {{- if and $mysql (eq $key "visitsService") }}
 {{- $waitFor = append $waitFor "customersService" }}
 {{- end }}
-{{- $usesRedis := or (eq $key "appointmentsService") (eq $key "notificationsService") }}
-{{- $usesKafka := or (eq $key "customersService") (eq $key "visitsService") (eq $key "appointmentsService") (eq $key "notificationsService") }}
+{{- $usesRedis := or (eq $key "appointmentsService") (eq $key "notificationsService") (eq $key "realtimeGatewayService") }}
+{{- $usesKafka := or (eq $key "customersService") (eq $key "visitsService") (eq $key "appointmentsService") (eq $key "notificationsService") (eq $key "realtimeGatewayService") }}
 {{- $waitRedis := and $usesRedis $.Values.redis.enabled }}
 {{- $waitKafka := and $usesKafka $.Values.kafka.enabled }}
 {{- include "petclinic.validate" (dict "root" $ "key" $key "service" $service "waitFor" $waitFor) }}

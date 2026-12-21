@@ -83,6 +83,7 @@ services:
   visitsService: {}
   appointmentsService: {}
   notificationsService: {}
+  realtimeGatewayService: {}
   vetsService: {}
   genaiService:
     # Requires an OpenAI key, see `genai`
@@ -170,8 +171,8 @@ mysql:
 
 redis:
   # redis.enabled -- Whether the services use Redis. It holds ephemeral shared state
-  # (appointment slot holds, schedule cache, notification dedupe and reminders). The chart
-  # deploys it, unless `redis.host` points to an existing server.
+  # (appointment slot holds, schedule cache, notification dedupe and reminders, live schedule
+  # change fan-out). The chart deploys it, unless `redis.host` points to an existing server.
   enabled: true
   # redis.host -- Host of an existing Redis server. When empty, the chart deploys Redis
   # (one pod, without persistence: the state is reconstructible).
@@ -190,8 +191,9 @@ redis:
 
 kafka:
   # kafka.enabled -- Whether the services use Kafka. It carries the reliable business events
-  # (owner, pet, visit, appointment) from the transactional outboxes to notifications-service.
-  # The chart deploys it, unless `kafka.host` points to an existing broker.
+  # (owner, pet, visit, appointment) from the transactional outboxes to notifications-service
+  # and realtime-gateway-service. The chart deploys it, unless `kafka.host` points to an
+  # existing broker.
   enabled: true
   # kafka.host -- Host of an existing Kafka broker. When empty, the chart deploys Kafka (one
   # KRaft pod, without persistence: the topics are recreated and the events are in the outboxes).
