@@ -6,25 +6,38 @@ option java_package = "org.springframework.samples.petclinic.grpc.vets";
 option java_multiple_files = true;
 option java_outer_classname = "VetsProto";
 
+// Veterinarian catalog.
 service VetsService {
+  // Returns all veterinarians with their specialties from the cached vet catalog.
   rpc ListVets (ListVetsRequest) returns (ListVetsResponse);
 }
 
+// Request to list all veterinarians; has no fields.
 message ListVetsRequest {
 }
 
+// List of all veterinarians.
 message ListVetsResponse {
+  // Veterinarians with their specialties.
   repeated Vet vets = 1;
 }
 
+// Veterinarian.
 message Vet {
+  // Vet identifier.
   int32 id = 1;
+  // Vet's first name.
   string first_name = 2;
+  // Vet's last name.
   string last_name = 3;
+  // Specialties of the vet, sorted by name.
   repeated Specialty specialties = 4;
 }
 
+// Veterinary specialty.
 message Specialty {
+  // Specialty identifier.
   int32 id = 1;
+  // Specialty name.
   string name = 2;
 }

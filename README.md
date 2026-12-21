@@ -141,6 +141,8 @@ GRPC_VETS_TARGET=static://localhost:9097 \
 
 The docker-compose stack publishes gRPC ports `9095` (customers), `9096` (visits) and `9097` (vets); set `PETCLINIC_GRPC_ENABLED=true` in `.env` and restart the stack to enable gRPC.
 
+The gRPC servers expose server reflection (`grpc.reflection.v1.ServerReflection`) by default, and an interactive **grpcui** Web UI is available for each of them (see [gRPC Web UI (grpcui)](#grpc-web-ui-grpcui)).
+
 ## Deploying on Kubernetes with Helm
 
 The [`charts/petclinic`](charts/petclinic) directory contains a Helm chart that deploys PetClinic on Kubernetes,
@@ -248,6 +250,27 @@ Notes:
 - The API Gateway document describes gateway-specific endpoints (`/api/gateway/owners/{ownerId}`, `/fallback`) and the routing/fallback rules; each backend service's document contains the full endpoint schemas.
 - Realtime Gateway Service has no REST endpoints: its OpenAPI document describes the WebSocket protocol at `/ws` (proxied as `/api/realtime/ws`), including client commands, subscription limits, push messages and error codes.
 - Config Server, Discovery Server and Admin Server are infrastructure services without business APIs and do not serve Swagger/Scalar.
+
+### gRPC Web UI (grpcui)
+
+The gRPC services are documented with a [grpcui](https://github.com/fullstorydev/grpcui) web UI, which works like Swagger UI: it lists services, methods, request/response messages and lets you invoke calls. Descriptions come from the comments in the `.proto` files in `spring-petclinic-grpc-contracts/src/main/proto`.
+
+gRPC servers are started only when `PETCLINIC_GRPC_ENABLED=true`. With that flag set, start the stack with the `grpc-ui` Compose profile (the UI containers retry until the gRPC server is listening):
+
+```bash
+PETCLINIC_GRPC_ENABLED=true docker compose --profile grpc-ui up -d
+```
+
+| gRPC service | gRPC address in Compose | grpcui URL |
+|---|---|---|
+| `petclinic.customers.v1.CustomersService` | `customers-service:9095` (host `localhost:9095`) | http://localhost:8095 |
+| `petclinic.visits.v1.VisitsService` | `visits-service:9096` (host `localhost:9096`) | http://localhost:8096 |
+| `petclinic.vets.v1.VetsService` | `vets-service:9097` (host `localhost:9097`) | http://localhost:8097 |
+
+Notes:
+- The grpcui containers mount the `.proto` sources, so the UI includes comments from the contracts. Server reflection is also enabled, so tools such as `grpcurl` or grpcui without `-proto` can discover the same services.
+- Without the `grpc-ui` profile the grpcui containers are not started; without `PETCLINIC_GRPC_ENABLED=true` they cannot connect to the gRPC servers.
+- gRPC is used only for internal service-to-service calls; public REST APIs, Swagger UI and Scalar remain unchanged.
 
 ## Integrating the Spring AI Chatbot
 

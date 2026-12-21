@@ -366,6 +366,68 @@ services:
     ports:
      - 8080:8080
 
+  # gRPC Web UIs (like Swagger UI for gRPC). They need gRPC servers:
+  # set PETCLINIC_GRPC_ENABLED=true and run with `docker compose --profile grpc-ui up -d`.
+  grpc-ui-customers:
+    image: fullstorydev/grpcui:v1.5.2
+    container_name: grpc-ui-customers
+    profiles: ["grpc-ui"]
+    restart: unless-stopped
+    depends_on:
+      customers-service:
+        condition: service_started
+    volumes:
+      - ./spring-petclinic-grpc-contracts/src/main/proto:/proto:ro
+    command:
+      - "-plaintext"
+      - "-proto"
+      - "/proto/customers.proto"
+      - "-import-path"
+      - "/proto"
+      - "customers-service:9095"
+    ports:
+      - 8095:8080
+
+  grpc-ui-visits:
+    image: fullstorydev/grpcui:v1.5.2
+    container_name: grpc-ui-visits
+    profiles: ["grpc-ui"]
+    restart: unless-stopped
+    depends_on:
+      visits-service:
+        condition: service_started
+    volumes:
+      - ./spring-petclinic-grpc-contracts/src/main/proto:/proto:ro
+    command:
+      - "-plaintext"
+      - "-proto"
+      - "/proto/visits.proto"
+      - "-import-path"
+      - "/proto"
+      - "visits-service:9096"
+    ports:
+      - 8096:8080
+
+  grpc-ui-vets:
+    image: fullstorydev/grpcui:v1.5.2
+    container_name: grpc-ui-vets
+    profiles: ["grpc-ui"]
+    restart: unless-stopped
+    depends_on:
+      vets-service:
+        condition: service_started
+    volumes:
+      - ./spring-petclinic-grpc-contracts/src/main/proto:/proto:ro
+    command:
+      - "-plaintext"
+      - "-proto"
+      - "/proto/vets.proto"
+      - "-import-path"
+      - "/proto"
+      - "vets-service:9097"
+    ports:
+      - 8097:8080
+
   tracing-server:
     image: openzipkin/zipkin:3.6.1
     container_name: tracing-server
