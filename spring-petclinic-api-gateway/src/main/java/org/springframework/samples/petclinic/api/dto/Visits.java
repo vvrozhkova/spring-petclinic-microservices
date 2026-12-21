@@ -15,6 +15,7 @@
  */
 package org.springframework.samples.petclinic.api.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -22,7 +23,9 @@ import java.util.List;
 /**
  * @author Maciej Szarlinski
  */
+@Schema(description = "Wrapper object containing a list of visits")
 public record Visits (
+    @Schema(description = "Visits matching the requested pet ids")
     List<VisitDetails> items
 ) {
     public Visits() {

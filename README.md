@@ -224,6 +224,31 @@ Each service has its own specific role and communicates via REST APIs, with opti
 
 ![Spring Petclinic Microservices architecture](docs/microservices-architecture-diagram.jpg)
 
+## API documentation (Swagger UI and Scalar)
+
+Every business service publishes an OpenAPI 3 document with up-to-date endpoint descriptions, request/response schemas, validation rules and error responses (powered by springdoc-openapi 3.3.0). The same OpenAPI document is rendered by both **Swagger UI** (`/swagger-ui.html`) and **Scalar** (`/scalar`); the raw document is available at `/v3/api-docs` (JSON) and `/v3/api-docs.yaml` (YAML).
+
+The table below lists the default ports used by `docker-compose.yml` and the Helm chart:
+
+| Service | Port | Swagger UI | Scalar | OpenAPI JSON |
+|---|---|---|---|---|
+| API Gateway | 8080 | http://localhost:8080/swagger-ui.html | http://localhost:8080/scalar | http://localhost:8080/v3/api-docs |
+| Customers Service | 8081 | http://localhost:8081/swagger-ui.html | http://localhost:8081/scalar | http://localhost:8081/v3/api-docs |
+| Visits Service | 8082 | http://localhost:8082/swagger-ui.html | http://localhost:8082/scalar | http://localhost:8082/v3/api-docs |
+| Vets Service | 8083 | http://localhost:8083/swagger-ui.html | http://localhost:8083/scalar | http://localhost:8083/v3/api-docs |
+| GenAI Service | 8084 | http://localhost:8084/swagger-ui.html | http://localhost:8084/scalar | http://localhost:8084/v3/api-docs |
+| Appointments Service | 8085 | http://localhost:8085/swagger-ui.html | http://localhost:8085/scalar | http://localhost:8085/v3/api-docs |
+| Notifications Service | 8086 | http://localhost:8086/swagger-ui.html | http://localhost:8086/scalar | http://localhost:8086/v3/api-docs |
+| Realtime Gateway Service | 8087 | http://localhost:8087/swagger-ui.html | http://localhost:8087/scalar | http://localhost:8087/v3/api-docs |
+
+When services are started locally without Docker they use a random port (see the Eureka Dashboard); all documentation paths are the same.
+
+Notes:
+- Public traffic goes through the API Gateway, which strips the `/api/<service>` prefix before forwarding: `/api/customer/**` → customers-service, `/api/vet/**` → vets-service, `/api/visit/**` → visits-service, `/api/appointment/**` → appointments-service, `/api/notification/**` → notifications-service, `/api/genai/**` → genai-service and `/api/realtime/**` → realtime-gateway-service. The service-level OpenAPI documents describe paths as they are served by each service (without the gateway prefix).
+- The API Gateway document describes gateway-specific endpoints (`/api/gateway/owners/{ownerId}`, `/fallback`) and the routing/fallback rules; each backend service's document contains the full endpoint schemas.
+- Realtime Gateway Service has no REST endpoints: its OpenAPI document describes the WebSocket protocol at `/ws` (proxied as `/api/realtime/ws`), including client commands, subscription limits, push messages and error codes.
+- Config Server, Discovery Server and Admin Server are infrastructure services without business APIs and do not serve Swagger/Scalar.
+
 ## Integrating the Spring AI Chatbot
 
 Spring Petclinic integrates a Chatbot that allows you to interact with the application in a natural language. Here are some examples of what you could ask:

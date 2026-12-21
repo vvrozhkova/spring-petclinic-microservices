@@ -16,22 +16,32 @@
 package org.springframework.samples.petclinic.api.dto;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.util.List;
 
 /**
  * @author Maciej Szarlinski
  */
+@Schema(description = "Owner details with pets and their visits")
 public record OwnerDetails(
+    @Schema(description = "Owner identifier", example = "1")
     int id,
+    @Schema(description = "Owner's first name", example = "George")
     String firstName,
+    @Schema(description = "Owner's last name", example = "Franklin")
     String lastName,
+    @Schema(description = "Street address", example = "110 W. Liberty St.")
     String address,
+    @Schema(description = "City", example = "Madison")
     String city,
+    @Schema(description = "Telephone number", example = "6085551023")
     String telephone,
+    @Schema(description = "Pets belonging to the owner, each with its visits")
     List<PetDetails> pets) {
 
     @JsonIgnore
+    @Schema(hidden = true)
     public List<Integer> getPetIds() {
         return pets.stream()
             .map(PetDetails::id)

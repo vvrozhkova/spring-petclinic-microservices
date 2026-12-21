@@ -15,12 +15,19 @@
  */
 package org.springframework.samples.petclinic.api.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 /**
  * @author Maciej Szarlinski
  */
+@Schema(description = "Clinic visit of a pet")
 public record VisitDetails (
+    @Schema(description = "Visit identifier", example = "1")
     Integer id,
+    @Schema(description = "Pet identifier", example = "1")
     Integer petId,
+    @Schema(description = "Visit date in yyyy-MM-dd format", example = "2026-12-21")
     String date,
+    @Schema(description = "Visit description", example = "rabies shot")
     String description) {
 }

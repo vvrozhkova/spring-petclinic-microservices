@@ -65,6 +65,12 @@ public class ApiGatewayApplication {
             .and(RequestPredicates.path("/api/**").negate())
             .and(RequestPredicates.path("/actuator/**").negate())
             .and(RequestPredicates.path("/webjars/**").negate())
+            .and(RequestPredicates.path("/v3/api-docs/**").negate())
+            .and(RequestPredicates.path("/v3/api-docs.yaml").negate())
+            .and(RequestPredicates.path("/swagger-ui.html").negate())
+            .and(RequestPredicates.path("/swagger-ui/**").negate())
+            .and(RequestPredicates.path("/scalar").negate())
+            .and(RequestPredicates.path("/scalar/**").negate())
             .and(RequestPredicates.path("/fallback").negate());
 
         return RouterFunctions.route(htmlNavigation,

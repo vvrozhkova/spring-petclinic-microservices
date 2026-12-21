@@ -15,6 +15,13 @@
  */
 package org.springframework.samples.petclinic.api.boundary.web;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.cloud.client.circuitbreaker.ReactiveCircuitBreaker;
@@ -37,6 +44,7 @@ import java.util.function.Function;
  */
 @RestController
 @RequestMapping("/api/gateway")
+@Tag(name = "Gateway", description = "Gateway-specific endpoints: aggregated owner details and circuit breaker fallback")
 public class ApiGatewayController {
 
     private static final Logger log = LoggerFactory.getLogger(ApiGatewayController.class);
@@ -56,7 +64,17 @@ public class ApiGatewayController {
     }
 
     @GetMapping(value = "owners/{ownerId}")
-    public Mono<OwnerDetails> getOwnerDetails(final @PathVariable int ownerId) {
+    @Operation(summary = "Get owner details with pets and visits",
+        description = "Aggregates owner and pet data from `customers-service` with visits from `visits-service` for all of the owner's pets. "
+            + "If `visits-service` fails, a Resilience4j circuit breaker returns the owner with empty visit lists for every pet.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Owner details returned",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = OwnerDetails.class))),
+        @ApiResponse(responseCode = "500", description = "Owner data could not be fetched from customers-service")
+    })
+    public Mono<OwnerDetails> getOwnerDetails(
+        @Parameter(description = "Owner identifier", example = "1")
+        final @PathVariable int ownerId) {
         log.info("Fetching owner details for owner {}", ownerId);
         return customersServiceClient.getOwner(ownerId)
             .flatMap(owner ->
