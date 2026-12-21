@@ -23,6 +23,7 @@
         <module>spring-petclinic-visits-service</module>
         <module>spring-petclinic-appointments-service</module>
         <module>spring-petclinic-notifications-service</module>
+        <module>spring-petclinic-realtime-gateway-service</module>
         <module>spring-petclinic-genai-service</module>
         <module>spring-petclinic-config-server</module>
         <module>spring-petclinic-discovery-server</module>

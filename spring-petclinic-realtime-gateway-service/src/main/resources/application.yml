@@ -1,0 +1,56 @@
+---
+spring:
+  config:
+    activate:
+      on-profile: "!kubernetes"
+    import: optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888/}
+---
+spring:
+  config:
+    activate:
+      on-profile: docker
+    import: configserver:http://config-server:8888
+---
+spring:
+  application:
+    name: realtime-gateway-service
+  boot:
+    admin:
+      client:
+        enabled: false
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: ${KAFKA_CONSUMER_GROUP_ID:petclinic-realtime-gateway}
+      auto-offset-reset: latest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    listener:
+      ack-mode: record
+      auto-startup: ${KAFKA_LISTENER_AUTO_STARTUP:true}
+petclinic:
+  realtime:
+    allowed-origin-patterns: ${REALTIME_ALLOWED_ORIGIN_PATTERNS:*}
+    max-subscriptions-per-session: ${REALTIME_MAX_SUBSCRIPTIONS_PER_SESSION:10}
+    channel: ${REALTIME_CHANNEL:petclinic:realtime:schedule}
+---
+spring:
+  config:
+    activate:
+      on-profile: kubernetes
+    import: optional:file:/config/application.yml,optional:file:/config/${spring.application.name}.yml
+  cloud:
+    config:
+      enabled: false
+  boot:
+    admin:
+      client:
+        enabled: true
+        auto-deregistration: true
+eureka:
+  client:
+    enabled: false
