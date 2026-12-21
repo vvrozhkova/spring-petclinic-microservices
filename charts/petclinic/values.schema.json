@@ -363,6 +363,15 @@
         }
       }
     },
+    "grpc": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        }
+      }
+    },
     "elk": {
       "type": "object",
       "additionalProperties": false,

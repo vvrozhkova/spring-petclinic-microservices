@@ -18,6 +18,11 @@ spec:
     - name: http
       port: {{ $service.port }}
       targetPort: http
+    {{- if and $.Values.grpc.enabled $service.grpcPort }}
+    - name: grpc
+      port: {{ $service.grpcPort }}
+      targetPort: grpc
+    {{- end }}
     {{- /* The actuators, not protected, are only in the headless Service <name>-metrics */}}
 {{- end }}
 {{- end }}

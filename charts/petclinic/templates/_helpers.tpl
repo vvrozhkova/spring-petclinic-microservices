@@ -27,11 +27,11 @@ Spring Cloud are only deployed in the spring-cloud mode.
 {{- define "petclinic.components" -}}
 configServer: { port: 8888, waitFor: [], actuator: false, singleton: true, springCloud: true }
 discoveryServer: { port: 8761, waitFor: [configServer], singleton: true, springCloud: true }
-customersService: { port: 8081, database: true }
-visitsService: { port: 8082, database: true }
+customersService: { port: 8081, grpcPort: 9095, database: true }
+visitsService: { port: 8082, grpcPort: 9096, database: true }
 appointmentsService: { port: 8085, database: true }
 notificationsService: { port: 8086 }
-vetsService: { port: 8083, database: true }
+vetsService: { port: 8083, grpcPort: 9097, database: true }
 genaiService: { port: 8084 }
 apiGateway: { port: 8080 }
 adminServer: { port: 9090, singleton: true }
@@ -56,6 +56,7 @@ Usage: include "petclinic.service" (dict "root" $ "key" "vetsService") | fromYam
 {{- $c := index (include "petclinic.components" . | fromYaml) .key -}}
 {{- $native := include "petclinic.native" .root -}}
 {{- $_ = set $service "port" $c.port -}}
+{{- $_ = set $service "grpcPort" (default 0 $c.grpcPort) -}}
 {{- $_ = set $service "waitFor" (ternary $c.waitFor (ternary (list) (list "configServer" "discoveryServer") (eq $native "true")) (hasKey $c "waitFor")) -}}
 {{- $_ = set $service "actuator" (ternary $c.actuator true (hasKey $c "actuator")) -}}
 {{- $_ = set $service "database" (default false $c.database) -}}

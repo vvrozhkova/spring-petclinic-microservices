@@ -1,0 +1,85 @@
+suite: grpc
+templates:
+  - templates/services-deployment.yaml
+  - templates/services-svc.yaml
+tests:
+  - it: keeps REST by default, without gRPC ports or variables
+    template: templates/services-svc.yaml
+    documentSelector: { path: metadata.name, value: customers-service }
+    asserts:
+      - equal: { path: spec.ports, value: [{ name: http, port: 8081, targetPort: http }] }
+  - it: does not set PETCLINIC_GRPC_ENABLED by default
+    template: templates/services-deployment.yaml
+    documentSelector: { path: metadata.name, value: api-gateway }
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: { name: PETCLINIC_GRPC_ENABLED, value: "true" }
+  - it: exposes the gRPC ports on the customers, visits and vets Services
+    template: templates/services-svc.yaml
+    set:
+      grpc.enabled: true
+    asserts:
+      - contains:
+          path: spec.ports
+          content: { name: grpc, port: 9095, targetPort: grpc }
+        documentSelector: { path: metadata.name, value: customers-service }
+      - contains:
+          path: spec.ports
+          content: { name: grpc, port: 9096, targetPort: grpc }
+        documentSelector: { path: metadata.name, value: visits-service }
+      - contains:
+          path: spec.ports
+          content: { name: grpc, port: 9097, targetPort: grpc }
+        documentSelector: { path: metadata.name, value: vets-service }
+      - lengthEqual:
+          path: spec.ports
+          count: 1
+        documentSelector: { path: metadata.name, value: api-gateway }
+  - it: enables gRPC in the servers and the clients, with container ports on the servers
+    template: templates/services-deployment.yaml
+    set:
+      grpc.enabled: true
+      services.genaiService.enabled: true
+      genai.openaiApiKey: k
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: PETCLINIC_GRPC_ENABLED, value: "true" }
+        documentSelector: { path: metadata.name, value: customers-service }
+      - contains:
+          path: spec.template.spec.containers[0].ports
+          content: { name: grpc, containerPort: 9095 }
+        documentSelector: { path: metadata.name, value: customers-service }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: PETCLINIC_GRPC_ENABLED, value: "true" }
+        documentSelector: { path: metadata.name, value: visits-service }
+      - contains:
+          path: spec.template.spec.containers[0].ports
+          content: { name: grpc, containerPort: 9096 }
+        documentSelector: { path: metadata.name, value: visits-service }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: PETCLINIC_GRPC_ENABLED, value: "true" }
+        documentSelector: { path: metadata.name, value: vets-service }
+      - contains:
+          path: spec.template.spec.containers[0].ports
+          content: { name: grpc, containerPort: 9097 }
+        documentSelector: { path: metadata.name, value: vets-service }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: PETCLINIC_GRPC_ENABLED, value: "true" }
+        documentSelector: { path: metadata.name, value: api-gateway }
+      - notContains:
+          path: spec.template.spec.containers[0].ports
+          content: { name: grpc, containerPort: 9095 }
+        documentSelector: { path: metadata.name, value: api-gateway }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: PETCLINIC_GRPC_ENABLED, value: "true" }
+        documentSelector: { path: metadata.name, value: genai-service }
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: { name: PETCLINIC_GRPC_ENABLED, value: "true" }
+        documentSelector: { path: metadata.name, value: appointments-service }

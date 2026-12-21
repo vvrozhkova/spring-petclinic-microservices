@@ -56,6 +56,10 @@ jobs:
       - name: Load the images into kind
         run: |
           for module in $(sed -n 's:.*<module>\(.*\)</module>.*:\1:p' pom.xml); do
+            # Library modules, such as spring-petclinic-grpc-contracts, do not produce images
+            if ! grep -q '<id>buildDocker</id>' "$module/pom.xml"; then
+              continue
+            fi
             kind load docker-image "springcommunity/${module}:ci" --name petclinic
           done
       - name: Create the namespace

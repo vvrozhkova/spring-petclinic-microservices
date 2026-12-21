@@ -312,6 +312,12 @@ ingress:
   # ingress.tlsSecretName -- Secret of the TLS certificate. HTTP only when empty.
   tlsSecretName: ""
 
+grpc:
+  # grpc.enabled -- Whether the internal service calls (api-gateway -> customers/visits,
+  # genai-service -> customers/vets) use gRPC instead of REST. REST APIs stay available, and
+  # the gRPC ports 9095/9096/9097 are exposed only on the customers, visits and vets Services.
+  enabled: false
+
 test:
   # test.image -- Image used by `helm test`.
   image: docker.io/curlimages/curl:8.17.0

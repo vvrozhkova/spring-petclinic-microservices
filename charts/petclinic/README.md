@@ -333,6 +333,7 @@ mysql:
 | grafana.enabled | bool | `false` | Whether Grafana (grafana-server) is deployed, with the PetClinic dashboard. As in PetClinic, everybody is administrator without login: do not expose it. |
 | grafana.image | string | `"docker.io/grafana/grafana:11.4.0"` | Image of Grafana. |
 | grafana.resources | object | `{"limits":{"memory":"256Mi"},"requests":{"cpu":"50m","memory":"256Mi"}}` | Resources of Grafana. |
+| grpc.enabled | bool | `false` | Whether the internal service calls (api-gateway -> customers/visits, genai-service -> customers/vets) use gRPC instead of REST. REST APIs stay available, and the gRPC ports 9095/9096/9097 are exposed only on the customers, visits and vets Services. |
 | image.pullPolicy | string | `""` | Pull policy of the PetClinic images. When empty, the one of Kubernetes: `Always` for `latest`, `IfNotPresent` for the other tags. |
 | image.registry | string | `"docker.io"` | Registry that hosts the PetClinic images. |
 | image.repositoryPrefix | string | `"springcommunity/spring-petclinic-"` | Prefix of the image names, followed by the name of the service. |
