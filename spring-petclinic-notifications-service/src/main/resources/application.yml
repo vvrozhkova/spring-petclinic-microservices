@@ -33,6 +33,9 @@ spring:
       ack-mode: record
       auto-startup: ${KAFKA_LISTENER_AUTO_STARTUP:true}
 petclinic:
+  auth:
+    jwt-secret: ${PETCLINIC_JWT_SECRET:petclinic-change-me-jwt-secret-please-set-PETCLINIC_JWT_SECRET-2026}
+    token-ttl-minutes: ${PETCLINIC_TOKEN_TTL_MINUTES:480}
   notifications:
     dedupe-ttl-hours: ${NOTIFICATIONS_DEDUPE_TTL_HOURS:24}
     max-items: ${NOTIFICATIONS_MAX_ITEMS:200}

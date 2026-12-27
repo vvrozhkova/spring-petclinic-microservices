@@ -18,6 +18,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ZSetOperations;
+import org.springframework.samples.petclinic.auth.AuthPrincipal;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.ObjectMapper;
@@ -30,6 +31,9 @@ public class NotificationService {
     static final String DEDUPE_PREFIX = "notifications:dedupe:";
     static final String ITEMS_KEY = "notifications:items";
     static final String UNREAD_KEY = "notifications:unread-count";
+    static final String VET_PREFIX = "notifications:vet:";
+    static final String ITEMS_SUFFIX = ":items";
+    static final String UNREAD_SUFFIX = ":unread-count";
     static final String REMINDERS_KEY = "notifications:reminders";
     static final String REMINDER_PREFIX = "notifications:reminder:";
     static final String APPOINTMENT_REMINDER_PREFIX = "notifications:appointment-reminder:";
@@ -143,8 +147,13 @@ public class NotificationService {
     }
 
     public NotificationFeed getNotifications() {
-        long unreadCount = getUnreadCount();
-        List<String> rawItems = redis.opsForList().range(ITEMS_KEY, 0, maxItems - 1L);
+        return getNotifications(null);
+    }
+
+    public NotificationFeed getNotifications(AuthPrincipal principal) {
+        Scope scope = scopeFor(principal);
+        long unreadCount = getUnreadCount(scope);
+        List<String> rawItems = redis.opsForList().range(scope.itemsKey(), 0, maxItems - 1L);
         List<NotificationItem> items = new ArrayList<>();
         if (rawItems != null) {
             for (String raw : rawItems) {
@@ -161,7 +170,15 @@ public class NotificationService {
     }
 
     public long getUnreadCount() {
-        String value = redis.opsForValue().get(UNREAD_KEY);
+        return getUnreadCount(new Scope(ITEMS_KEY, UNREAD_KEY));
+    }
+
+    public long getUnreadCount(AuthPrincipal principal) {
+        return getUnreadCount(scopeFor(principal));
+    }
+
+    private long getUnreadCount(Scope scope) {
+        String value = redis.opsForValue().get(scope.unreadKey());
         if (value == null) {
             return 0;
         }
@@ -173,10 +190,15 @@ public class NotificationService {
     }
 
     public boolean markNotificationRead(String notificationId) {
+        return markNotificationRead(notificationId, null);
+    }
+
+    public boolean markNotificationRead(String notificationId, AuthPrincipal principal) {
         if (notificationId == null || notificationId.isBlank()) {
             return false;
         }
-        List<String> rawItems = redis.opsForList().range(ITEMS_KEY, 0, maxItems - 1L);
+        Scope scope = scopeFor(principal);
+        List<String> rawItems = redis.opsForList().range(scope.itemsKey(), 0, maxItems - 1L);
         if (rawItems == null) {
             return false;
         }
@@ -194,22 +216,27 @@ public class NotificationService {
             if (Boolean.TRUE.equals(item.read())) {
                 return true;
             }
-            redis.opsForList().set(ITEMS_KEY, index, objectMapper.writeValueAsString(withRead(item, true)));
-            decrementUnreadCount();
-            LOG.info("Marked notification {} as read", notificationId);
+            redis.opsForList().set(scope.itemsKey(), index, objectMapper.writeValueAsString(withRead(item, true)));
+            decrementUnreadCount(scope);
+            LOG.info("Marked notification {} as read in scope {}", notificationId, scope.itemsKey());
             return true;
         }
         return false;
     }
 
     public void markAllRead() {
-        List<String> rawItems = redis.opsForList().range(ITEMS_KEY, 0, maxItems - 1L);
+        markAllRead(null);
+    }
+
+    public void markAllRead(AuthPrincipal principal) {
+        Scope scope = scopeFor(principal);
+        List<String> rawItems = redis.opsForList().range(scope.itemsKey(), 0, maxItems - 1L);
         if (rawItems != null) {
             for (int index = 0; index < rawItems.size(); index++) {
                 try {
                     NotificationItem item = objectMapper.readValue(rawItems.get(index), NotificationItem.class);
                     if (!Boolean.TRUE.equals(item.read())) {
-                        redis.opsForList().set(ITEMS_KEY, index,
+                        redis.opsForList().set(scope.itemsKey(), index,
                             objectMapper.writeValueAsString(withRead(item, true)));
                     }
                 } catch (RuntimeException ex) {
@@ -217,14 +244,28 @@ public class NotificationService {
                 }
             }
         }
-        redis.opsForValue().set(UNREAD_KEY, "0");
+        redis.opsForValue().set(scope.unreadKey(), "0");
     }
 
-    private void decrementUnreadCount() {
-        Long remaining = redis.opsForValue().decrement(UNREAD_KEY);
+    private void decrementUnreadCount(Scope scope) {
+        Long remaining = redis.opsForValue().decrement(scope.unreadKey());
         if (remaining != null && remaining < 0) {
-            redis.opsForValue().set(UNREAD_KEY, "0");
+            redis.opsForValue().set(scope.unreadKey(), "0");
         }
+    }
+
+    private static Scope scopeFor(AuthPrincipal principal) {
+        if (principal != null && principal.isVet() && principal.vetId() != null) {
+            return vetScope(principal.vetId());
+        }
+        return new Scope(ITEMS_KEY, UNREAD_KEY);
+    }
+
+    private static Scope vetScope(int vetId) {
+        return new Scope(VET_PREFIX + vetId + ITEMS_SUFFIX, VET_PREFIX + vetId + UNREAD_SUFFIX);
+    }
+
+    private record Scope(String itemsKey, String unreadKey) {
     }
 
     private static NotificationItem withDisplayMessage(NotificationItem item) {
@@ -409,9 +450,29 @@ public class NotificationService {
     }
 
     private void pushNotification(NotificationItem item) {
-        redis.opsForList().leftPush(ITEMS_KEY, objectMapper.writeValueAsString(item));
-        redis.opsForList().trim(ITEMS_KEY, 0, maxItems - 1L);
-        redis.opsForValue().increment(UNREAD_KEY);
+        pushToScope(new Scope(ITEMS_KEY, UNREAD_KEY), item);
+        if (isAppointmentType(item.type())) {
+            String vetId = value(item.data(), "vetId");
+            if (!vetId.isBlank()) {
+                try {
+                    pushToScope(vetScope(Integer.parseInt(vetId)), item);
+                } catch (NumberFormatException ex) {
+                    LOG.warn("Ignoring invalid vetId {} in notification {}", vetId, item.id());
+                }
+            }
+        }
+    }
+
+    private static boolean isAppointmentType(String type) {
+        return "APPOINTMENT_BOOKED".equals(type)
+            || "APPOINTMENT_CANCELLED".equals(type)
+            || "APPOINTMENT_REMINDER".equals(type);
+    }
+
+    private void pushToScope(Scope scope, NotificationItem item) {
+        redis.opsForList().leftPush(scope.itemsKey(), objectMapper.writeValueAsString(item));
+        redis.opsForList().trim(scope.itemsKey(), 0, maxItems - 1L);
+        redis.opsForValue().increment(scope.unreadKey());
     }
 
     private void scheduleReminder(EventEnvelope envelope, String appointmentId, String date, String time,
@@ -428,6 +489,7 @@ public class NotificationService {
             ReminderDetails details = new ReminderDetails(
                 envelope.eventId(),
                 appointmentId,
+                value(envelope, "vetId"),
                 value(envelope, "ownerId"),
                 value(envelope, "petId"),
                 vetName,
@@ -489,6 +551,7 @@ public class NotificationService {
     private static Map<String, Object> reminderData(ReminderDetails details) {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("appointmentId", details.appointmentId());
+        data.put("vetId", details.vetId());
         data.put("ownerId", details.ownerId());
         data.put("petId", details.petId());
         data.put("vetName", details.vetName());
@@ -545,6 +608,7 @@ public class NotificationService {
     record ReminderDetails(
         String eventId,
         String appointmentId,
+        String vetId,
         String ownerId,
         String petId,
         String vetName,
