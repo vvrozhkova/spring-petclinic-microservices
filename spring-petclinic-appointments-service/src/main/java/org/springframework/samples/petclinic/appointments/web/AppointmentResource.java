@@ -10,6 +10,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import org.slf4j.Logger;
@@ -18,6 +19,8 @@ import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.samples.petclinic.appointments.model.Appointment;
 import org.springframework.samples.petclinic.appointments.service.AppointmentService;
+import org.springframework.samples.petclinic.auth.AuthPrincipal;
+import org.springframework.samples.petclinic.auth.AuthServletFilter;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -53,9 +56,10 @@ class AppointmentResource {
         @ApiResponse(responseCode = "400", description = "Тело запроса отсутствует или содержит ошибки"),
         @ApiResponse(responseCode = "409", description = "Слот уже занят или временно забронирован другим владельцем")
     })
-    public HoldResponse createHold(@Valid @RequestBody HoldRequest request) {
+    public HoldResponse createHold(@Valid @RequestBody HoldRequest request, HttpServletRequest httpRequest) {
+        AuthPrincipal principal = AuthServletFilter.requirePrincipal(httpRequest);
         log.info("[request from api-gateway to appointments-service] POST /appointments/holds: creating hold {}", request);
-        HoldResponse response = appointmentService.createHold(request);
+        HoldResponse response = appointmentService.createHold(request, principal);
         log.info("[response from appointments-service to api-gateway] POST /appointments/holds: hold created {}", response);
         return response;
     }
@@ -72,9 +76,10 @@ class AppointmentResource {
         @ApiResponse(responseCode = "409", description = "Слот уже занят"),
         @ApiResponse(responseCode = "410", description = "Бронь не найдена или истекла")
     })
-    public Appointment confirmHold(@Valid @RequestBody BookAppointmentRequest request) {
+    public Appointment confirmHold(@Valid @RequestBody BookAppointmentRequest request, HttpServletRequest httpRequest) {
+        AuthPrincipal principal = AuthServletFilter.requirePrincipal(httpRequest);
         log.info("[request from api-gateway to appointments-service] POST /appointments: confirming hold {}", request);
-        Appointment appointment = appointmentService.confirmHold(request);
+        Appointment appointment = appointmentService.confirmHold(request, principal);
         log.info("[response from appointments-service to api-gateway] POST /appointments: appointment booked {}", appointment);
         return appointment;
     }
@@ -131,9 +136,11 @@ class AppointmentResource {
         @Parameter(description = "Отображаемое имя владельца, если оно не сохранено в записи", example = "George Franklin")
         @RequestParam(required = false) String ownerName,
         @Parameter(description = "Отображаемое название типа питомца, если оно не сохранено в записи", example = "cat")
-        @RequestParam(required = false) String petType) {
+        @RequestParam(required = false) String petType,
+        HttpServletRequest httpRequest) {
+        AuthPrincipal principal = AuthServletFilter.requirePrincipal(httpRequest);
         log.info("[request from api-gateway to appointments-service] DELETE /appointments/{}: cancelling appointment", appointmentId);
-        appointmentService.cancel(appointmentId, vetName, petName, ownerName, petType);
+        appointmentService.cancel(appointmentId, vetName, petName, ownerName, petType, principal);
         log.info("[response from appointments-service to api-gateway] DELETE /appointments/{}: appointment cancelled (204 No Content)",
             appointmentId);
     }

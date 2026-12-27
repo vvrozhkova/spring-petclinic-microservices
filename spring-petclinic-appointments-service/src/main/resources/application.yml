@@ -37,6 +37,9 @@ spring:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.apache.kafka.common.serialization.StringSerializer
 petclinic:
+  auth:
+    jwt-secret: ${PETCLINIC_JWT_SECRET:petclinic-change-me-jwt-secret-please-set-PETCLINIC_JWT_SECRET-2026}
+    token-ttl-minutes: ${PETCLINIC_TOKEN_TTL_MINUTES:480}
   appointments:
     hold-ttl-seconds: ${APPOINTMENT_HOLD_TTL_SECONDS:300}
     schedule-cache-ttl-seconds: ${APPOINTMENT_SCHEDULE_CACHE_TTL_SECONDS:60}
