@@ -1,3 +1,5 @@
+import { authState } from '../state/auth.js';
+
 const RECONNECT_BASE_DELAY_MS = 1000;
 const RECONNECT_MAX_DELAY_MS = 30000;
 const RECONNECT_JITTER_RATIO = 0.2;
@@ -6,7 +8,8 @@ const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 function defaultUrl() {
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    return `${protocol}//${window.location.host}/api/realtime/ws`;
+    const token = authState.token ? `?token=${encodeURIComponent(authState.token)}` : '';
+    return `${protocol}//${window.location.host}/api/realtime/ws${token}`;
 }
 
 function normalizeSubscription(vetId, date) {
