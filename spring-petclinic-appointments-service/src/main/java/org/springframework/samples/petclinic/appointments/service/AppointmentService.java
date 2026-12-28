@@ -11,6 +11,7 @@ import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.samples.petclinic.appointments.config.EventTopics;
 import org.springframework.samples.petclinic.appointments.model.Appointment;
 import org.springframework.samples.petclinic.appointments.model.AppointmentRepository;
@@ -21,9 +22,11 @@ import org.springframework.samples.petclinic.appointments.web.BookAppointmentReq
 import org.springframework.samples.petclinic.appointments.web.HoldRequest;
 import org.springframework.samples.petclinic.appointments.web.HoldResponse;
 import org.springframework.samples.petclinic.appointments.web.ScheduleResponse;
+import org.springframework.samples.petclinic.auth.AuthPrincipal;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class AppointmentService {
@@ -55,7 +58,8 @@ public class AppointmentService {
         this.scheduleCacheTtlSeconds = scheduleCacheTtlSeconds;
     }
 
-    public HoldResponse createHold(HoldRequest request) {
+    public HoldResponse createHold(HoldRequest request, AuthPrincipal principal) {
+        requireOwnVet(principal, request.vetId());
         if (appointmentRepository.existsByVetIdAndAppointmentDateAndAppointmentTimeAndStatus(
             request.vetId(), request.date(), request.time(), AppointmentStatus.BOOKED)) {
             throw new SlotUnavailableException("Slot is already booked");
@@ -69,9 +73,10 @@ public class AppointmentService {
             hold.localDate(), hold.time(), Instant.ofEpochMilli(hold.expiresAtMillis()));
     }
 
-    public Appointment confirmHold(BookAppointmentRequest request) {
+    public Appointment confirmHold(BookAppointmentRequest request, AuthPrincipal principal) {
         HoldDetails hold = slotHoldStore.findHold(request.holdId())
             .orElseThrow(() -> new HoldExpiredException("Hold not found or expired"));
+        requireOwnVet(principal, hold.vetId());
         if (hold.isExpired() || !slotHoldStore.isCurrentHold(hold)) {
             slotHoldStore.release(hold);
             throw new HoldExpiredException("Hold expired");
@@ -128,14 +133,16 @@ public class AppointmentService {
             .orElseThrow(() -> new AppointmentNotFoundException("Appointment " + id + " not found"));
     }
 
-    public void cancel(int id) {
-        cancel(id, null, null, null, null);
+    public void cancel(int id, AuthPrincipal principal) {
+        cancel(id, null, null, null, null, principal);
     }
 
-    public void cancel(int id, String vetName, String petName, String ownerName, String petType) {
+    public void cancel(int id, String vetName, String petName, String ownerName, String petType,
+        AuthPrincipal principal) {
         Appointment cancelled = transactionTemplate.execute(status -> {
             Appointment appointment = appointmentRepository.findById(id)
                 .orElseThrow(() -> new AppointmentNotFoundException("Appointment " + id + " not found"));
+            requireOwnVet(principal, appointment.getVetId());
             if (appointment.getStatus() == AppointmentStatus.CANCELLED) {
                 return appointment;
             }
@@ -176,6 +183,16 @@ public class AppointmentService {
         data.put("date", appointment.getAppointmentDate().toString());
         data.put("time", appointment.getAppointmentTime());
         return data;
+    }
+
+    private static void requireOwnVet(AuthPrincipal principal, Integer vetId) {
+        if (principal == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentication required");
+        }
+        if (!principal.ownsVet(vetId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                "Veterinarians may only manage appointments in their own schedule");
+        }
     }
 
     private static String cleanName(String value) {

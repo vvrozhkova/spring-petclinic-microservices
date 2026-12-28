@@ -15,6 +15,7 @@
  */
 package org.springframework.samples.petclinic.vets.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
@@ -54,6 +55,14 @@ public class Vet {
     @NotBlank
     @Schema(description = "Фамилия ветеринара", example = "Carter")
     private String lastName;
+
+    @Column(name = "username", unique = true, length = 80)
+    @Schema(description = "Логин ветеринара для входа в систему", example = "jamescarter")
+    private String username;
+
+    @Column(name = "password_hash", length = 255)
+    @JsonIgnore
+    private String passwordHash;
 
     @ManyToMany(fetch = FetchType.EAGER)
     @JoinTable(name = "vet_specialties", joinColumns = @JoinColumn(name = "vet_id"),
@@ -116,5 +125,23 @@ public class Vet {
 
     public void setLastName(String lastName) {
         this.lastName = lastName;
+    }
+
+    @JsonIgnore
+    public String getPasswordHash() {
+        return this.passwordHash;
+    }
+
+    public void setPasswordHash(String passwordHash) {
+        this.passwordHash = passwordHash;
+    }
+
+    @JsonIgnore
+    public String getUsername() {
+        return this.username;
+    }
+
+    public void setUsername(String username) {
+        this.username = username;
     }
 }

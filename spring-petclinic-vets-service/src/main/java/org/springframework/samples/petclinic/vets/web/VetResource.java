@@ -17,6 +17,9 @@ package org.springframework.samples.petclinic.vets.web;
 
 import java.util.List;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -26,10 +29,16 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.samples.petclinic.auth.AuthServletFilter;
 import org.springframework.samples.petclinic.vets.model.Vet;
 import org.springframework.samples.petclinic.vets.service.VetService;
+import org.springframework.samples.petclinic.vets.service.VetService.RegisteredVet;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -65,5 +74,28 @@ class VetResource {
         List<Vet> vets = vetService.findAll();
         log.info("[response from vets-service to api-gateway] GET /vets: vets listed {}", vets);
         return vets;
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Добавить ветеринара",
+        description = "Создаёт ветеринара, генерирует логин из имени и фамилии и случайный пароль. Доступно только администратору.")
+    public VetRegistrationResponse createVet(
+        @Valid @RequestBody VetRegistrationRequest request,
+        HttpServletRequest httpRequest) {
+        AuthServletFilter.requireAdmin(httpRequest);
+        log.info("[request from api-gateway to vets-service] POST /vets: registering veterinarian {} {}", 
+            request.firstName(), request.lastName());
+        RegisteredVet registered = vetService.register(request.firstName(), request.lastName(), request.specialtyIds());
+        Vet vet = registered.vet();
+        log.info("[response from vets-service to api-gateway] POST /vets: veterinarian registered id={}, username={}",
+            vet.getId(), registered.username());
+        return new VetRegistrationResponse(
+            vet.getId(),
+            vet.getFirstName(),
+            vet.getLastName(),
+            registered.username(),
+            registered.password(),
+            vet.getSpecialties());
     }
 }

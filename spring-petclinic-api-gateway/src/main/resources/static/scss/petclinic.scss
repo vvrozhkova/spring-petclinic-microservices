@@ -227,6 +227,118 @@ hr {
   border-top: 1px dotted $spring-brown;
 }
 
+.login-page {
+  display: flex;
+  justify-content: center;
+  padding: 20px 0 40px;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 460px;
+  background-color: #ffffff;
+  border: 1px solid lighten($spring-brown, 55%);
+  border-top: 4px solid $spring-green;
+  padding: 28px;
+}
+
+.login-card-header {
+  margin-bottom: 20px;
+
+  h2 {
+    font-family: "montserratregular", sans-serif;
+    font-size: 24px;
+    margin-bottom: 6px;
+  }
+}
+
+.login-card-subtitle {
+  color: $spring-grey;
+  font-size: 14px;
+  margin: 0;
+}
+
+.login-demo-accounts {
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px dashed lighten($spring-brown, 55%);
+  color: $spring-grey;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.navbar-user-info {
+  gap: 12px;
+  padding: 8px 0 8px 16px;
+}
+
+.navbar-user-text {
+  display: flex;
+  flex-direction: column;
+  color: $spring-light-grey;
+  font-size: 13px;
+  line-height: 1.25;
+  text-align: right;
+}
+
+.navbar-user-name {
+  font-family: "montserratregular", sans-serif;
+}
+
+.navbar-user-role {
+  color: lighten($spring-grey, 25%);
+  font-size: 11px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.vets-page-header {
+  margin-bottom: 20px;
+
+  h2 {
+    font-family: "montserratregular", sans-serif;
+  }
+}
+
+.vet-add-button,
+.vet-submit-button,
+.vet-cancel-button {
+  margin-top: 0;
+}
+
+.vet-registration-success {
+  border-left: 4px solid $spring-green;
+}
+
+.vet-credentials {
+  color: $spring-brown;
+  font-size: 14px;
+
+  code {
+    background-color: #ffffff;
+    border: 1px solid lighten($spring-green, 25%);
+    color: $spring-brown;
+    padding: 2px 7px;
+  }
+}
+
+.vet-credentials-label {
+  color: $spring-grey;
+  font-family: "montserratregular", sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.vet-form-card {
+  border: 1px solid lighten($spring-brown, 55%);
+  border-top: 4px solid $spring-green;
+}
+
+.vet-specialties .form-check {
+  margin-bottom: 0;
+}
+
 .appointments-toolbar {
   background-color: $spring-brown;
   border-top: 4px solid $spring-green;
@@ -758,6 +870,15 @@ hr {
     top: 0;
     bottom: 0;
     right: 12px;
+  }
+
+  .navbar-user-info {
+    justify-content: space-between;
+    padding: 12px 0 4px;
+  }
+
+  .navbar-user-text {
+    text-align: left;
   }
 }
 
