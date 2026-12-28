@@ -8,9 +8,12 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
+import org.springframework.samples.petclinic.auth.AuthPrincipal;
+import org.springframework.samples.petclinic.auth.AuthServletFilter;
 import org.springframework.samples.petclinic.notifications.service.NotificationService;
 import org.springframework.samples.petclinic.notifications.service.NotificationService.NotificationFeed;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -41,9 +44,10 @@ class NotificationResource {
         @ApiResponse(responseCode = "200", description = "Лента уведомлений возвращена",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = NotificationFeed.class)))
     })
-    public NotificationFeed getNotifications() {
+    public NotificationFeed getNotifications(HttpServletRequest request) {
+        AuthPrincipal principal = AuthServletFilter.requirePrincipal(request);
         log.info("[request from api-gateway to notifications-service] GET /notifications: listing notifications");
-        NotificationFeed feed = notificationService.getNotifications();
+        NotificationFeed feed = notificationService.getNotifications(principal);
         log.info("[response from notifications-service to api-gateway] GET /notifications: notifications listed {}", feed);
         return feed;
     }
@@ -55,9 +59,10 @@ class NotificationResource {
         @ApiResponse(responseCode = "200", description = "Количество непрочитанных возвращено",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = UnreadCountResponse.class)))
     })
-    public UnreadCountResponse getUnreadCount() {
+    public UnreadCountResponse getUnreadCount(HttpServletRequest request) {
+        AuthPrincipal principal = AuthServletFilter.requirePrincipal(request);
         log.info("[request from api-gateway to notifications-service] GET /notifications/unread-count: getting unread count");
-        UnreadCountResponse response = new UnreadCountResponse(notificationService.getUnreadCount());
+        UnreadCountResponse response = new UnreadCountResponse(notificationService.getUnreadCount(principal));
         log.info("[response from notifications-service to api-gateway] GET /notifications/unread-count: unread count returned {}", response);
         return response;
     }
@@ -72,9 +77,11 @@ class NotificationResource {
     })
     public void markNotificationRead(
         @Parameter(description = "Идентификатор уведомления", example = "3f1c2a9e-7b8d-4f0a-9c1e-2d3b4a5c6d7e")
-        @PathVariable String id) {
+        @PathVariable String id,
+        HttpServletRequest request) {
+        AuthPrincipal principal = AuthServletFilter.requirePrincipal(request);
         log.info("[request from api-gateway to notifications-service] POST /notifications/{}/read: marking notification read", id);
-        notificationService.markNotificationRead(id);
+        notificationService.markNotificationRead(id, principal);
         log.info("[response from notifications-service to api-gateway] POST /notifications/{}/read: notification marked read (204 No Content)", id);
     }
 
@@ -85,9 +92,10 @@ class NotificationResource {
     @ApiResponses({
         @ApiResponse(responseCode = "204", description = "Все уведомления отмечены прочитанными")
     })
-    public void markAllRead() {
+    public void markAllRead(HttpServletRequest request) {
+        AuthPrincipal principal = AuthServletFilter.requirePrincipal(request);
         log.info("[request from api-gateway to notifications-service] POST /notifications/read: marking all notifications read");
-        notificationService.markAllRead();
+        notificationService.markAllRead(principal);
         log.info("[response from notifications-service to api-gateway] POST /notifications/read: all notifications marked read (204 No Content)");
     }
 

@@ -16,6 +16,8 @@ import org.mockito.quality.Strictness;
 import org.springframework.data.redis.core.ListOperations;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
+import org.springframework.samples.petclinic.auth.AuthPrincipal;
+import org.springframework.samples.petclinic.auth.PetclinicRole;
 import org.springframework.samples.petclinic.notifications.service.NotificationService.NotificationFeed;
 import org.springframework.samples.petclinic.notifications.service.NotificationService.NotificationItem;
 import tools.jackson.databind.ObjectMapper;
@@ -23,6 +25,7 @@ import tools.jackson.databind.ObjectMapper;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
@@ -239,6 +242,78 @@ class NotificationServiceTest {
 
         assertEquals("Appointment on 2026-12-20 at 10:30", feed.items().get(0).message());
         assertEquals("Appointment on 2026-12-20 at 10:30 was cancelled", feed.items().get(1).message());
+    }
+
+    @Test
+    void shouldPushAppointmentEventsToAdminAndOnlyMatchingVetScope() {
+        given(valueOperations.setIfAbsent(
+            eq("notifications:dedupe:evt-booked"), eq("1"), eq(Duration.ofHours(24)))).willReturn(true);
+        given(valueOperations.increment(anyString())).willReturn(1L);
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("appointmentId", 9);
+        data.put("vetId", 1);
+        data.put("ownerId", 2);
+        data.put("petId", 3);
+        data.put("vetName", "Dr. Ann Lee");
+        data.put("petName", "Bella");
+        data.put("ownerName", "Jane Doe");
+        data.put("petType", "cat");
+        data.put("date", "2026-12-20");
+        data.put("time", "10:30");
+        EventEnvelope envelope = new EventEnvelope("evt-booked", "AppointmentBooked",
+            "2026-12-15T10:00:00Z", "Appointment", "9", data);
+
+        service.handleEvent(objectMapper.writeValueAsString(envelope));
+
+        verify(listOperations).leftPush(eq(NotificationService.ITEMS_KEY), anyString());
+        verify(listOperations).leftPush(eq("notifications:vet:1:items"), anyString());
+        verify(listOperations, never()).leftPush(eq("notifications:vet:2:items"), anyString());
+        verify(valueOperations).increment(NotificationService.UNREAD_KEY);
+        verify(valueOperations).increment("notifications:vet:1:unread-count");
+    }
+
+    @Test
+    void shouldKeepOwnerCreationNotificationsOnlyForAdmin() {
+        given(valueOperations.setIfAbsent(
+            eq("notifications:dedupe:evt-owner"), eq("1"), eq(Duration.ofHours(24)))).willReturn(true);
+        given(valueOperations.increment(anyString())).willReturn(1L);
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("ownerId", 7);
+        data.put("vetId", 1);
+        data.put("firstName", "Jane");
+        data.put("lastName", "Doe");
+        EventEnvelope envelope = new EventEnvelope("evt-owner", "OwnerCreated",
+            "2026-12-15T10:00:00Z", "Owner", "7", data);
+
+        service.handleEvent(objectMapper.writeValueAsString(envelope));
+
+        verify(listOperations).leftPush(eq(NotificationService.ITEMS_KEY), anyString());
+        verify(listOperations, never()).leftPush(argThat(key -> key != null && key.startsWith("notifications:vet:")),
+            anyString());
+    }
+
+    @Test
+    void shouldReadAndMarkVetScopedNotificationsFromVetKeys() {
+        AuthPrincipal vet = new AuthPrincipal("jamescarter", PetclinicRole.VET, 1, "James", "Carter");
+        String raw = objectMapper.writeValueAsString(new NotificationItem("n-1", "e-1",
+            "APPOINTMENT_BOOKED", "Appointment booked", "Appointment #9 booked",
+            "2026-12-15T10:00:00Z", Map.of("vetId", 1, "appointmentId", 9), false));
+        given(valueOperations.get("notifications:vet:1:unread-count")).willReturn("1");
+        given(listOperations.range("notifications:vet:1:items", 0, 199)).willReturn(List.of(raw));
+
+        NotificationFeed feed = service.getNotifications(vet);
+        assertEquals(1, feed.items().size());
+        assertEquals(1, feed.unreadCount());
+        verify(listOperations, never()).range(eq(NotificationService.ITEMS_KEY), eq(0L), eq(199L));
+        verify(valueOperations, never()).get(NotificationService.UNREAD_KEY);
+
+        given(listOperations.range("notifications:vet:1:items", 0, 199)).willReturn(List.of(raw));
+        given(valueOperations.decrement("notifications:vet:1:unread-count")).willReturn(0L);
+
+        assertTrue(service.markNotificationRead("n-1", vet));
+        verify(listOperations).set(eq("notifications:vet:1:items"), eq(0L), anyString());
+        verify(valueOperations).decrement("notifications:vet:1:unread-count");
+        verify(valueOperations, never()).decrement(NotificationService.UNREAD_KEY);
     }
 
     private NotificationItem capturedPushedNotification() {
