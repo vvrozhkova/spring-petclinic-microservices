@@ -128,7 +128,7 @@ REST APIs stay available and are still used by the browser through `api-gateway`
 | `GRPC_VETS_TARGET` | `static://vets-service:9097` | gRPC endpoint of `vets-service` used by `genai-service` |
 | `GRPC_SERVER_PORT` | `9095`/`9096`/`9097` | Listen port of each gRPC server (`customers`/`visits`/`vets`) |
 
-When gRPC is enabled, `api-gateway` loads owners and visits over gRPC, and `genai-service` lists/creates owners, adds pets and lists vets over gRPC. Public REST endpoints, `appointments-service`, `notifications-service` and Kafka/Redis flows are unchanged. The gRPC contracts live in `spring-petclinic-grpc-contracts` (`src/main/proto`).
+When gRPC is enabled, `api-gateway` loads owners and visits over gRPC, and `genai-service` lists/creates owners, adds pets and lists vets over gRPC. `vets-service` also exposes `CreateVet` over gRPC (the gRPC equivalent of `POST /vets` for registering a veterinarian with generated credentials). Public REST endpoints, `appointments-service`, `notifications-service` and Kafka/Redis flows are unchanged. The gRPC contracts live in `spring-petclinic-grpc-contracts` (`src/main/proto`).
 
 Local run of the Java applications with gRPC (infrastructure in Docker):
 
