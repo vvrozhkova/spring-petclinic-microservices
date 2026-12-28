@@ -9389,6 +9389,96 @@ table td.action-column {
 hr {
   border-top: 1px dotted #34302D; }
 
+.login-page {
+  display: flex;
+  justify-content: center;
+  padding: 20px 0 40px; }
+
+.login-card {
+  width: 100%;
+  max-width: 460px;
+  background-color: #ffffff;
+  border: 1px solid #c2bcb8;
+  border-top: 4px solid #6db33f;
+  padding: 28px; }
+
+.login-card-header {
+  margin-bottom: 20px; }
+  .login-card-header h2, .login-card-header .h2 {
+    font-family: "montserratregular", sans-serif;
+    font-size: 24px;
+    margin-bottom: 6px; }
+
+.login-card-subtitle {
+  color: #838789;
+  font-size: 14px;
+  margin: 0; }
+
+.login-demo-accounts {
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px dashed #c2bcb8;
+  color: #838789;
+  font-size: 13px;
+  line-height: 1.6; }
+
+.navbar-user-info {
+  gap: 12px;
+  padding: 8px 0 8px 16px; }
+
+.navbar-user-text {
+  display: flex;
+  flex-direction: column;
+  color: #f1f1f1;
+  font-size: 13px;
+  line-height: 1.25;
+  text-align: right; }
+
+.navbar-user-name {
+  font-family: "montserratregular", sans-serif; }
+
+.navbar-user-role {
+  color: #c4c6c7;
+  font-size: 11px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase; }
+
+.vets-page-header {
+  margin-bottom: 20px; }
+  .vets-page-header h2, .vets-page-header .h2 {
+    font-family: "montserratregular", sans-serif; }
+
+.vet-add-button,
+.vet-submit-button,
+.vet-cancel-button {
+  margin-top: 0; }
+
+.vet-registration-success {
+  border-left: 4px solid #6db33f; }
+
+.vet-credentials {
+  color: #34302D;
+  font-size: 14px; }
+  .vet-credentials code {
+    background-color: #ffffff;
+    border: 1px solid #b2da97;
+    color: #34302D;
+    padding: 2px 7px; }
+
+.vet-credentials-label {
+  color: #838789;
+  font-family: "montserratregular", sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase; }
+
+.vet-form-card {
+  border: 1px solid #c2bcb8;
+  border-top: 4px solid #6db33f; }
+
+.vet-specialties .form-check {
+  margin-bottom: 0; }
+
 .appointments-toolbar {
   background-color: #34302D;
   border-top: 4px solid #6db33f;
@@ -9442,8 +9532,8 @@ hr {
   width: 7px; }
 
 .realtime-status--live {
-  border-color: #b9dfa1;
-  color: #579132; }
+  border-color: #cee8bd;
+  color: #568d32; }
   .realtime-status--live .realtime-status-dot {
     background-color: #6db33f; }
 
@@ -9832,7 +9922,12 @@ hr {
     position: absolute;
     top: 0;
     bottom: 0;
-    right: 12px; } }
+    right: 12px; }
+  .navbar-user-info {
+    justify-content: space-between;
+    padding: 12px 0 4px; }
+  .navbar-user-text {
+    text-align: left; } }
 
 @media (max-width: 768px) {
   .navbar-actions {

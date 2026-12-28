@@ -1,15 +1,23 @@
+import { computed } from 'vue';
+import { useRoute } from 'vue-router';
+
 import { clearError, errorState } from './state/errors.js';
 
 export const RootApp = {
     setup() {
+        const route = useRoute();
+        const showChrome = computed(() => route.path !== '/login');
         return {
             errorState,
-            clearError
+            clearError,
+            showChrome
         };
     },
     template: `
         <div>
-            <navigation-bar></navigation-bar>
+            <template v-if="showChrome">
+                <navigation-bar></navigation-bar>
+            </template>
             <main class="container-fluid">
                 <div class="container xd-container">
                     <div v-if="errorState.message" class="alert alert-danger alert-dismissible" role="alert">
@@ -20,7 +28,9 @@ export const RootApp = {
                     <router-view></router-view>
                 </div>
             </main>
-            <chat-box></chat-box>
-            <app-footer></app-footer>
+            <template v-if="showChrome">
+                <chat-box></chat-box>
+                <app-footer></app-footer>
+            </template>
         </div>`
 };
