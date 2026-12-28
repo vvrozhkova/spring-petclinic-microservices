@@ -26,7 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/notifications")
 @Timed("petclinic.notification")
-@Tag(name = "Уведомления", description = "Просмотр ленты уведомлений и отметка уведомлений прочитанными")
+@Tag(name = "Уведомления", description = "Просмотр ленты уведомлений и отметка уведомлений прочитанными. Все эндпоинты требуют bearer-токен; VET работает только со своим скоупом, ADMIN — с общей лентой")
 class NotificationResource {
 
     private static final Logger log = LoggerFactory.getLogger(NotificationResource.class);
@@ -39,10 +39,12 @@ class NotificationResource {
 
     @GetMapping
     @Operation(summary = "Получить ленту уведомлений",
-        description = "Возвращает последние уведомления (сначала новые, не более `petclinic.notifications.max-items`, по умолчанию 200) вместе с текущим количеством непрочитанных.")
+        description = "Возвращает последние уведомления (сначала новые, не более `petclinic.notifications.max-items`, по умолчанию 200) вместе с текущим количеством непрочитанных. "
+            + "Скоуп определяется токеном: `VET` получает только уведомления своего скоупа (`notifications:vet:{vetId}:items`), `ADMIN` — общую ленту (`notifications:items`).")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Лента уведомлений возвращена",
-            content = @Content(mediaType = "application/json", schema = @Schema(implementation = NotificationFeed.class)))
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = NotificationFeed.class))),
+        @ApiResponse(responseCode = "401", description = "Токен отсутствует, недействителен или просрочен")
     })
     public NotificationFeed getNotifications(HttpServletRequest request) {
         AuthPrincipal principal = AuthServletFilter.requirePrincipal(request);
@@ -54,10 +56,11 @@ class NotificationResource {
 
     @GetMapping("/unread-count")
     @Operation(summary = "Получить количество непрочитанных уведомлений",
-        description = "Возвращает текущее количество непрочитанных уведомлений.")
+        description = "Возвращает текущее количество непрочитанных уведомлений в скоупе пользователя из токена: `VET` — `notifications:vet:{vetId}:unread-count`, `ADMIN` — `notifications:unread-count`.")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Количество непрочитанных возвращено",
-            content = @Content(mediaType = "application/json", schema = @Schema(implementation = UnreadCountResponse.class)))
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = UnreadCountResponse.class))),
+        @ApiResponse(responseCode = "401", description = "Токен отсутствует, недействителен или просрочен")
     })
     public UnreadCountResponse getUnreadCount(HttpServletRequest request) {
         AuthPrincipal principal = AuthServletFilter.requirePrincipal(request);
@@ -70,10 +73,11 @@ class NotificationResource {
     @PostMapping("/{id}/read")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Отметить уведомление прочитанным",
-        description = "Отмечает уведомление с указанным id прочитанным и уменьшает счётчик непрочитанных, если оно было непрочитано. "
-            + "Если id неизвестен, операция ничего не делает; эндпоинт всегда возвращает 204 No Content.")
+        description = "Отмечает уведомление с указанным id прочитанным в скоупе пользователя из токена (`VET` — только своя лента, `ADMIN` — общая лента) и уменьшает счётчик непрочитанных, если оно было непрочитано. "
+            + "Если id неизвестен или не принадлежит скоупу, операция ничего не делает; эндпоинт всегда возвращает 204 No Content.")
     @ApiResponses({
-        @ApiResponse(responseCode = "204", description = "Уведомление отмечено прочитанным (или проигнорировано, если не найдено)")
+        @ApiResponse(responseCode = "204", description = "Уведомление отмечено прочитанным (или проигнорировано, если не найдено в скоупе)"),
+        @ApiResponse(responseCode = "401", description = "Токен отсутствует, недействителен или просрочен")
     })
     public void markNotificationRead(
         @Parameter(description = "Идентификатор уведомления", example = "3f1c2a9e-7b8d-4f0a-9c1e-2d3b4a5c6d7e")
@@ -88,9 +92,10 @@ class NotificationResource {
     @PostMapping("/read")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Отметить все уведомления прочитанными",
-        description = "Отмечает все уведомления в ленте прочитанными и сбрасывает счётчик непрочитанных в ноль.")
+        description = "Отмечает все уведомления в скоупе пользователя из токена (`VET` — только свои, `ADMIN` — в общей ленте) прочитанными и сбрасывает счётчик непрочитанных в ноль.")
     @ApiResponses({
-        @ApiResponse(responseCode = "204", description = "Все уведомления отмечены прочитанными")
+        @ApiResponse(responseCode = "204", description = "Все уведомления в скоупе отмечены прочитанными"),
+        @ApiResponse(responseCode = "401", description = "Токен отсутствует, недействителен или просрочен")
     })
     public void markAllRead(HttpServletRequest request) {
         AuthPrincipal principal = AuthServletFilter.requirePrincipal(request);

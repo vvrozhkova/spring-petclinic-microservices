@@ -67,12 +67,14 @@ public class PetclinicChatClient {
           + "(список владельцев, добавление владельцев, список ветеринаров, добавление питомцев владельцам). История диалога общая для всех запросов и хранится под идентификатором `default`. "
           + "Тело запроса — текст сообщения: веб-интерфейс отправляет JSON-строку с `Content-Type: application/json` (например, `\"Привет\"`); "
           + "необработанное тело `text/plain` также принимается. Ответ — обычный текст. Если вызов LLM завершается ошибкой, сервис всё равно возвращает 200 OK с запасным сообщением "
-          + "`Chat is currently unavailable. Please try again later.`.")
+          + "`Chat is currently unavailable. Please try again later.`. "
+          + "Через API Gateway (`POST /api/genai/chatclient`) требуется bearer-токен (любая роль: `ADMIN` или `VET`), который проверяет шлюз; сам сервис токен не проверяет.")
   @ApiResponses({
       @ApiResponse(responseCode = "200", description = "Ответ помощника или запасное сообщение",
           content = @Content(mediaType = "text/plain", schema = @Schema(type = "string",
               example = "В клинике шесть ветеринаров."))),
-      @ApiResponse(responseCode = "400", description = "Тело запроса отсутствует")
+      @ApiResponse(responseCode = "400", description = "Тело запроса отсутствует"),
+      @ApiResponse(responseCode = "401", description = "Через API Gateway: токен отсутствует, недействителен или просрочен")
   })
   public String exchange(
       @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Текст сообщения пользователя", required = true,

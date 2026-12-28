@@ -23,7 +23,8 @@ public class FallbackController {
     @RequestMapping(value = "/fallback", method = {
         RequestMethod.GET, RequestMethod.POST })
     @Operation(summary = "Fallback при недоступности сервиса",
-        description = "Возвращает HTTP 503 Service Unavailable с текстовым сообщением. Вызывается по fallback URI circuit breaker шлюза, когда backend-сервис недоступен.")
+        description = "Возвращает HTTP 503 Service Unavailable с текстовым сообщением. Вызывается по fallback URI circuit breaker шлюза, когда backend-сервис недоступен. "
+            + "Путь `/fallback` находится вне `/api/**`, поэтому фильтр авторизации шлюза его не проверяет; эндпоинт предназначен только для внутреннего forward circuit breaker и не должен вызываться внешними клиентами напрямую.")
     @ApiResponses({
         @ApiResponse(responseCode = "503", description = "Backend-сервис недоступен",
             content = @Content(mediaType = "text/plain", schema = @Schema(type = "string",

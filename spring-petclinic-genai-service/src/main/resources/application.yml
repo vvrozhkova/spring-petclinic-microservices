@@ -47,6 +47,11 @@ logging:
 petclinic:
   grpc:
     enabled: ${PETCLINIC_GRPC_ENABLED:false}
+springdoc:
+  swagger-ui:
+    persist-authorization: true
+scalar:
+  persist-auth: true
 ---
 spring:
   config:

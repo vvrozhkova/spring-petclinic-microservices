@@ -58,11 +58,12 @@ class PetResource {
 
     @GetMapping("/petTypes")
     @Operation(summary = "Список типов питомцев",
-        description = "Возвращает все справочные типы питомцев (например, кошка, собака, хомяк).")
+        description = "Возвращает все справочные типы питомцев (например, кошка, собака, хомяк). Доступно любому аутентифицированному пользователю (`ADMIN` или `VET`).")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Список типов питомцев возвращён",
             content = @Content(mediaType = "application/json",
-                array = @ArraySchema(schema = @Schema(implementation = PetType.class))))
+                array = @ArraySchema(schema = @Schema(implementation = PetType.class)))),
+        @ApiResponse(responseCode = "401", description = "Токен отсутствует, недействителен или просрочен")
     })
     public List<PetType> getPetTypes() {
         log.info("[request from api-gateway to customers-service] GET /petTypes: listing pet types");
@@ -75,11 +76,13 @@ class PetResource {
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Добавить питомца владельцу",
         description = "Создаёт питомца для указанного владельца и отправляет событие `PetCreated` в топик Kafka `petclinic.pets`. "
-            + "`typeId` проверяется по справочнику типов питомцев; если подходящего типа нет, сохранённый питомец получает тип null.")
+            + "`typeId` проверяется по справочнику типов питомцев; если подходящего типа нет, сохранённый питомец получает тип null. Доступно только роли `ADMIN`; ветеринар получает 403.")
     @ApiResponses({
         @ApiResponse(responseCode = "201", description = "Питомец создан",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = Pet.class))),
         @ApiResponse(responseCode = "400", description = "Тело запроса или ownerId содержит ошибки"),
+        @ApiResponse(responseCode = "401", description = "Токен отсутствует, недействителен или просрочен"),
+        @ApiResponse(responseCode = "403", description = "Недостаточно прав: требуется роль ADMIN"),
         @ApiResponse(responseCode = "404", description = "Владелец не найден")
     })
     public Pet processCreationForm(
@@ -96,10 +99,12 @@ class PetResource {
     @PutMapping("/owners/{ownerId}/pets/{petId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Обновить данные питомца",
-        description = "Заменяет кличку, дату рождения и тип питомца. Питомец ищется по `petId`; `ownerId` принимается в пути, но не используется для поиска. Возвращает 404, если питомец не существует.")
+        description = "Заменяет кличку, дату рождения и тип питомца. Питомец ищется по `petId`; `ownerId` принимается в пути, но не используется для поиска. Возвращает 404, если питомец не существует. Доступно только роли `ADMIN`; ветеринар получает 403.")
     @ApiResponses({
         @ApiResponse(responseCode = "204", description = "Питомец обновлён"),
         @ApiResponse(responseCode = "400", description = "Тело запроса или petId содержит ошибки"),
+        @ApiResponse(responseCode = "401", description = "Токен отсутствует, недействителен или просрочен"),
+        @ApiResponse(responseCode = "403", description = "Недостаточно прав: требуется роль ADMIN"),
         @ApiResponse(responseCode = "404", description = "Питомец не найден")
     })
     public void processUpdateForm(
@@ -115,10 +120,11 @@ class PetResource {
 
     @GetMapping("owners/{ownerId}/pets/{petId}")
     @Operation(summary = "Получить данные питомца",
-        description = "Возвращает данные питомца, включая полное имя владельца и тип питомца. Питомец ищется по `petId`; `ownerId` принимается в пути, но не используется для поиска.")
+        description = "Возвращает данные питомца, включая полное имя владельца и тип питомца. Питомец ищется по `petId`; `ownerId` принимается в пути, но не используется для поиска. Доступно любому аутентифицированному пользователю (`ADMIN` или `VET`).")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Данные питомца возвращены",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = PetDetails.class))),
+        @ApiResponse(responseCode = "401", description = "Токен отсутствует, недействителен или просрочен"),
         @ApiResponse(responseCode = "404", description = "Питомец не найден")
     })
     public PetDetails findPet(

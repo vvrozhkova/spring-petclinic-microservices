@@ -40,6 +40,11 @@ petclinic:
     allowed-origin-patterns: ${REALTIME_ALLOWED_ORIGIN_PATTERNS:*}
     max-subscriptions-per-session: ${REALTIME_MAX_SUBSCRIPTIONS_PER_SESSION:10}
     channel: ${REALTIME_CHANNEL:petclinic:realtime:schedule}
+springdoc:
+  swagger-ui:
+    persist-authorization: true
+scalar:
+  persist-auth: true
 ---
 spring:
   config:

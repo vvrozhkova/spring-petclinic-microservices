@@ -50,7 +50,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RequestMapping("/vets")
 @RestController
-@Tag(name = "Ветеринары", description = "Просмотр ветеринаров и их специализаций")
+@Tag(name = "Ветеринары", description = "Просмотр ветеринаров и их специализаций, а также регистрация нового ветеринара администратором")
 class VetResource {
 
     private static final Logger log = LoggerFactory.getLogger(VetResource.class);
@@ -63,11 +63,13 @@ class VetResource {
 
     @GetMapping
     @Operation(summary = "Список всех ветеринаров",
-        description = "Возвращает полный каталог ветеринаров со специализациями каждого, отсортированными по названию. Ответы кэшируются.")
+        description = "Возвращает полный каталог ветеринаров со специализациями каждого, отсортированными по названию. Ответы кэшируются. "
+            + "Доступно любому аутентифицированному пользователю (`ADMIN` или `VET`).")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Список ветеринаров возвращён",
             content = @Content(mediaType = "application/json",
-                array = @ArraySchema(schema = @Schema(implementation = Vet.class))))
+                array = @ArraySchema(schema = @Schema(implementation = Vet.class)))),
+        @ApiResponse(responseCode = "401", description = "Токен отсутствует, недействителен или просрочен")
     })
     public List<Vet> showResourcesVetList() {
         log.info("[request from api-gateway to vets-service] GET /vets: listing vets");
@@ -79,7 +81,17 @@ class VetResource {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Добавить ветеринара",
-        description = "Создаёт ветеринара, генерирует логин из имени и фамилии и случайный пароль. Доступно только администратору.")
+        description = "Создаёт ветеринара с указанными `firstName`, `lastName` и необязательным списком `specialtyIds` (неизвестные идентификаторы игнорируются). "
+            + "Логин генерируется автоматически из транслитерации имени и фамилии (до 60 символов; при совпадении добавляется числовой суффикс), "
+            + "пароль — случайные 6 символов `[A-Za-z0-9]`. Логин и пароль возвращаются в ответе один раз; в БД хранится только PBKDF2-хеш пароля. "
+            + "Кэш справочника ветеринаров очищается. Доступно только роли `ADMIN`; для `VET` возвращается 403, без токена — 401.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "201", description = "Ветеринар создан; возвращены данные, сгенерированные логин и пароль",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = VetRegistrationResponse.class))),
+        @ApiResponse(responseCode = "400", description = "Тело запроса отсутствует или содержит ошибки валидации (пустые имя/фамилия, превышена длина)"),
+        @ApiResponse(responseCode = "401", description = "Токен отсутствует, недействителен или просрочен"),
+        @ApiResponse(responseCode = "403", description = "Недостаточно прав: требуется роль ADMIN")
+    })
     public VetRegistrationResponse createVet(
         @Valid @RequestBody VetRegistrationRequest request,
         HttpServletRequest httpRequest) {

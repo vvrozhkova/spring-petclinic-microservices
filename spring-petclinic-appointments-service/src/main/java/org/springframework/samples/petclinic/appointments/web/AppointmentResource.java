@@ -34,7 +34,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/appointments")
 @Timed("petclinic.appointment")
-@Tag(name = "Записи", description = "Бронирование и отмена записей к ветеринару через временную бронь слотов")
+@Tag(name = "Записи", description = "Бронирование и отмена записей к ветеринару через временную бронь слотов. Все эндпоинты требуют bearer-токен; изменять расписание ветеринара может только ADMIN или сам ветеринар (VET)")
 class AppointmentResource {
 
     private static final Logger log = LoggerFactory.getLogger(AppointmentResource.class);
@@ -49,11 +49,14 @@ class AppointmentResource {
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Забронировать слот записи",
         description = "Резервирует слот `(vetId, date, time)` в Redis на время `petclinic.appointments.hold-ttl-seconds` (по умолчанию 300 секунд). "
-            + "Возвращает `holdId`, который нужно подтвердить через `POST /appointments` до истечения срока.")
+            + "Возвращает `holdId`, который нужно подтвердить через `POST /appointments` до истечения срока. "
+            + "Требует bearer-токен: `ADMIN` может бронировать слот в расписании любого ветеринара, `VET` — только в своём расписании (`vetId` должен совпадать с `vetId` из токена).")
     @ApiResponses({
         @ApiResponse(responseCode = "201", description = "Слот забронирован",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = HoldResponse.class))),
         @ApiResponse(responseCode = "400", description = "Тело запроса отсутствует или содержит ошибки"),
+        @ApiResponse(responseCode = "401", description = "Токен отсутствует, недействителен или просрочен"),
+        @ApiResponse(responseCode = "403", description = "Ветеринар пытается управлять расписанием другого ветеринара"),
         @ApiResponse(responseCode = "409", description = "Слот уже занят или временно забронирован другим владельцем")
     })
     public HoldResponse createHold(@Valid @RequestBody HoldRequest request, HttpServletRequest httpRequest) {
@@ -68,11 +71,13 @@ class AppointmentResource {
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Подтвердить бронь слота и создать запись",
         description = "Подтверждает активную бронь, создаёт запись со статусом `BOOKED` и отправляет событие `AppointmentBooked` в топик Kafka `petclinic.appointments`. "
-            + "После подтверждения бронь освобождается.")
+            + "После подтверждения бронь освобождается. Требует bearer-токен: `ADMIN` может подтвердить любую бронь, `VET` — только бронь в своём расписании (по `vetId` брони).")
     @ApiResponses({
         @ApiResponse(responseCode = "201", description = "Запись создана",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = Appointment.class))),
         @ApiResponse(responseCode = "400", description = "Тело запроса отсутствует или содержит ошибки"),
+        @ApiResponse(responseCode = "401", description = "Токен отсутствует, недействителен или просрочен"),
+        @ApiResponse(responseCode = "403", description = "Ветеринар пытается подтвердить бронь в расписании другого ветеринара"),
         @ApiResponse(responseCode = "409", description = "Слот уже занят"),
         @ApiResponse(responseCode = "410", description = "Бронь не найдена или истекла")
     })
@@ -86,11 +91,12 @@ class AppointmentResource {
 
     @GetMapping
     @Operation(summary = "Расписание ветеринара на дату",
-        description = "Возвращает записи со статусом `BOOKED` для ветеринара на указанную дату, упорядоченные по времени. Ответ кэшируется на `petclinic.appointments.schedule-cache-ttl-seconds` (по умолчанию 60 секунд).")
+        description = "Возвращает записи со статусом `BOOKED` для ветеринара на указанную дату, упорядоченные по времени. Ответ кэшируется на `petclinic.appointments.schedule-cache-ttl-seconds` (по умолчанию 60 секунд). Доступно любому аутентифицированному пользователю (`ADMIN` или `VET`) для расписания любого ветеринара.")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Расписание возвращено",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = ScheduleResponse.class))),
-        @ApiResponse(responseCode = "400", description = "Некорректный параметр vetId или date")
+        @ApiResponse(responseCode = "400", description = "Некорректный параметр vetId или date"),
+        @ApiResponse(responseCode = "401", description = "Токен отсутствует, недействителен или просрочен")
     })
     public ScheduleResponse getSchedule(
         @Parameter(description = "Идентификатор ветеринара", example = "1")
@@ -102,11 +108,12 @@ class AppointmentResource {
 
     @GetMapping("/{appointmentId}")
     @Operation(summary = "Получить запись по ID",
-        description = "Возвращает запись независимо от её статуса (`BOOKED` или `CANCELLED`).")
+        description = "Возвращает запись независимо от её статуса (`BOOKED` или `CANCELLED`). Доступно любому аутентифицированному пользователю (`ADMIN` или `VET`).")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Запись возвращена",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = Appointment.class))),
         @ApiResponse(responseCode = "400", description = "Некорректный appointmentId (должен быть не меньше 1)"),
+        @ApiResponse(responseCode = "401", description = "Токен отсутствует, недействителен или просрочен"),
         @ApiResponse(responseCode = "404", description = "Запись не найдена")
     })
     public Appointment getAppointment(
@@ -120,10 +127,13 @@ class AppointmentResource {
     @Operation(summary = "Отменить запись",
         description = "Переводит запись в статус `CANCELLED` и отправляет событие `AppointmentCancelled` в топик Kafka `petclinic.appointments`. "
             + "Повторная отмена уже отменённой записи идемпотентна и также возвращает 204 No Content. "
-            + "Необязательные query-параметры с именами используются только для заполнения отображаемых имён, которых нет в сохранённой записи.")
+            + "Необязательные query-параметры с именами используются только для заполнения отображаемых имён, которых нет в сохранённой записи. "
+            + "Требует bearer-токен: `ADMIN` может отменить любую запись, `VET` — только запись в своём расписании (по `vetId` записи).")
     @ApiResponses({
         @ApiResponse(responseCode = "204", description = "Запись отменена (или уже была отменена)"),
         @ApiResponse(responseCode = "400", description = "Некорректный appointmentId (должен быть не меньше 1)"),
+        @ApiResponse(responseCode = "401", description = "Токен отсутствует, недействителен или просрочен"),
+        @ApiResponse(responseCode = "403", description = "Ветеринар пытается отменить запись в расписании другого ветеринара"),
         @ApiResponse(responseCode = "404", description = "Запись не найдена")
     })
     public void cancelAppointment(

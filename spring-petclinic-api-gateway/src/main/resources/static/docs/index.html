@@ -228,6 +228,67 @@
             font-size: 0.92em;
         }
 
+        .table-wrap {
+            overflow-x: auto;
+            margin-top: 18px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            box-shadow: var(--shadow);
+        }
+
+        .card .table-wrap {
+            margin-top: 0;
+            box-shadow: none;
+            border-radius: 12px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+
+        th,
+        td {
+            padding: 10px 14px;
+            text-align: left;
+            vertical-align: top;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            background: #f2f6ff;
+            color: #1f3b66;
+            font-weight: 600;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        ul.clean {
+            margin: 8px 0 0;
+            padding-left: 20px;
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        ul.clean li + li {
+            margin-top: 4px;
+        }
+
+        pre {
+            margin: 0;
+            padding: 12px 14px;
+            border-radius: 10px;
+            background: #0f1f3a;
+            color: #e8eefc;
+            overflow-x: auto;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
         footer {
             padding: 20px 0 32px;
             color: var(--muted);
@@ -248,11 +309,12 @@
         <p class="eyebrow">Spring PetClinic Microservices</p>
         <h1>Единая документация API</h1>
         <p class="lead">
-            Навигация по Swagger UI, Scalar и grpcui всех сервисов PetClinic.
+            Навигация по Swagger UI, Scalar и grpcui всех сервисов PetClinic, а также инструкция по авторизации с ролями ADMIN и VET.
             REST-сервисы публикуют OpenAPI 3, gRPC-сервисы доступны через grpcui с поддержкой reflection.
         </p>
         <nav class="quick-links" aria-label="Быстрые ссылки">
             <a href="/">Приложение</a>
+            <a href="#auth-heading">Авторизация</a>
             <a href="/swagger-ui.html">Swagger UI шлюза</a>
             <a href="/scalar">Scalar шлюза</a>
             <a href="/v3/api-docs">OpenAPI шлюза (JSON)</a>
@@ -262,10 +324,150 @@
 </header>
 
 <main class="container">
+    <section aria-labelledby="auth-heading">
+        <div class="section-header">
+            <h2 id="auth-heading">Авторизация и роли</h2>
+            <p class="section-description">
+                Вход выполняется через API Gateway, полученный bearer-токен передаётся в заголовке
+                <code>Authorization: Bearer &lt;token&gt;</code> и действует 480 минут (настраивается
+                <code>PETCLINIC_TOKEN_TTL_MINUTES</code>). Токен подписан HMAC-SHA256 общим для всех сервисов секретом
+                <code>PETCLINIC_JWT_SECRET</code>.
+            </p>
+        </div>
+
+        <div class="grid">
+            <article class="card">
+                <div class="card-head">
+                    <h3>Демо-аккаунты</h3>
+                    <span class="badge">ADMIN / VET</span>
+                </div>
+                <p>Логин при входе нечувствителен к регистру и пробелам по краям.</p>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>Логин</th>
+                            <th>Пароль</th>
+                            <th>Роль</th>
+                            <th>vetId</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr>
+                            <td><code>admin</code></td>
+                            <td><code>admin123</code></td>
+                            <td><code>ADMIN</code></td>
+                            <td>—</td>
+                        </tr>
+                        <tr>
+                            <td><code>jamescarter</code></td>
+                            <td><code>vet123</code></td>
+                            <td><code>VET</code></td>
+                            <td><code>1</code></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </article>
+
+            <article class="card">
+                <div class="card-head">
+                    <h3>Как получить токен</h3>
+                    <span class="badge">публичный вход</span>
+                </div>
+                <p>
+                    <code>POST /api/vet/auth/login</code> — единственный публичный <code>/api/**</code>-маршрут API Gateway.
+                    Тело запроса — JSON с полями <code>username</code> и <code>password</code>; ответ содержит
+                    <code>token</code>, <code>username</code>, <code>role</code>, <code>vetId</code> (только у ветеринара),
+                    <code>firstName</code> и <code>lastName</code>.
+                </p>
+<pre>curl -X POST http://localhost:8080/api/vet/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"admin","password":"admin123"}'</pre>
+                <p>
+                    Текущего пользователя из токена возвращает <code>GET /api/vet/auth/me</code>.
+                    В Swagger UI и Scalar нажмите <b>Authorize</b> и вставьте токен в схему <code>bearerAuth</code>:
+                    авторизация сохраняется между перезагрузками страницы.
+                </p>
+            </article>
+
+            <article class="card">
+                <div class="card-head">
+                    <h3>Публичные и защищённые пути</h3>
+                    <span class="badge">401 / 403</span>
+                </div>
+                <p>Без токена доступны только вход и служебные/документационные пути:</p>
+                <ul class="clean">
+                    <li><code>POST /api/vet/auth/login</code> через шлюз (напрямую в vets-service — <code>POST /auth/login</code>)</li>
+                    <li><code>/actuator/**</code>, <code>/v3/api-docs/**</code>, <code>/swagger-ui/**</code>, <code>/scalar/**</code>, <code>/docs</code>, <code>/error</code></li>
+                    <li>статический фронтенд API Gateway и внутренний <code>/fallback</code></li>
+                </ul>
+                <p>
+                    Все остальные запросы <code>/api/**</code> требуют bearer-токен. Без токена или с недействительным/просроченным
+                    токеном возвращается <code>401 Unauthorized</code> с JSON
+                    <code>{"error":"unauthorized","message":"Authentication required."}</code>;
+                    при недостатке прав сервис отвечает <code>403 Forbidden</code>.
+                </p>
+            </article>
+        </div>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th>Сервис / префикс шлюза</th>
+                    <th>Чтение (GET/HEAD)</th>
+                    <th>Изменение (POST/PUT/DELETE)</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr>
+                    <td>Vets Service <code>/api/vet</code></td>
+                    <td>Любой авторизованный (<code>ADMIN</code> или <code>VET</code>): <code>/auth/me</code>, <code>/vets</code>, <code>/specialties</code></td>
+                    <td><code>POST /vets</code> — только <code>ADMIN</code>: регистрация ветеринара с автогенерацией логина и пароля из 6 символов</td>
+                </tr>
+                <tr>
+                    <td>Customers Service <code>/api/customer</code></td>
+                    <td>Любой авторизованный: владельцы, питомцы, типы питомцев</td>
+                    <td>Только <code>ADMIN</code>; ветеринар получает <code>403</code></td>
+                </tr>
+                <tr>
+                    <td>Visits Service <code>/api/visit</code></td>
+                    <td>Любой авторизованный</td>
+                    <td>Любой авторизованный (разграничение по ветеринарам не применяется)</td>
+                </tr>
+                <tr>
+                    <td>Appointments Service <code>/api/appointment</code></td>
+                    <td>Любой авторизованный: расписание и карточка записи</td>
+                    <td><code>ADMIN</code> — любое расписание; <code>VET</code> — только своё расписание и записи (<code>vetId</code> из токена), иначе <code>403</code></td>
+                </tr>
+                <tr>
+                    <td>Notifications Service <code>/api/notification</code></td>
+                    <td colspan="2"><code>VET</code> видит, читает и отмечает прочитанными только уведомления своего скоупа; <code>ADMIN</code> — общую ленту. Скоуп задаётся токеном и не меняется параметрами запроса</td>
+                </tr>
+                <tr>
+                    <td>GenAI Service <code>/api/genai</code></td>
+                    <td colspan="2">Через API Gateway — любой авторизованный; собственного auth-фильтра у сервиса нет, поэтому обращаться к нему следует только через шлюз</td>
+                </tr>
+                <tr>
+                    <td>Realtime Gateway <code>/api/realtime</code></td>
+                    <td colspan="2">WebSocket-подключение <code>/api/realtime/ws</code> требует токен: в браузере через query-параметр <code>?token=&lt;token&gt;</code> (шлюз переносит его в заголовок <code>Authorization</code>), при прямом подключении также принимается заголовок <code>Authorization: Bearer &lt;token&gt;</code>. Любой авторизованный пользователь может подписаться на расписание любого ветеринара. Без токена — <code>401</code> или закрытие сессии <code>1008 POLICY_VIOLATION</code></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <p class="note">
+            При регистрации ветеринара (<code>POST /api/vet/vets</code>, только <code>ADMIN</code>) сервис сам генерирует
+            уникальный логин из транслитерации имени и фамилии и случайный пароль из 6 символов <code>[A-Za-z0-9]</code>.
+            Логин и пароль возвращаются в ответе один раз; в базе хранится только PBKDF2-хеш пароля.
+        </p>
+    </section>
+
     <section aria-labelledby="rest-heading">
         <div class="section-header">
             <h2 id="rest-heading">REST API</h2>
-            <p>Swagger UI и Scalar каждого сервиса отображают один и тот же OpenAPI-документ.</p>
+            <p>Swagger UI и Scalar каждого сервиса отображают один и тот же OpenAPI-документ с поддержкой bearer-авторизации.</p>
         </div>
 
         <div class="grid">
@@ -274,9 +476,10 @@
                     <h3>API Gateway</h3>
                     <span class="badge">порт 8080</span>
                 </div>
-                <p>Шлюз Spring Cloud Gateway: маршрутизация запросов, агрегированные данные владельца и fallback circuit breaker.</p>
+                <p>Шлюз Spring Cloud Gateway: маршрутизация запросов, агрегированные данные владельца и fallback circuit breaker. Проверяет bearer-токен для всех <code>/api/**</code>, кроме <code>POST /api/vet/auth/login</code>.</p>
                 <div class="meta">
                     <span>префикс /api</span>
+                    <span>Bearer / роли</span>
                     <span>OpenAPI 3</span>
                 </div>
                 <div class="links">
@@ -292,9 +495,10 @@
                     <h3>Customers Service</h3>
                     <span class="badge">порт 8081</span>
                 </div>
-                <p>Владельцы питомцев, питомцы и справочник типов питомцев.</p>
+                <p>Владельцы питомцев, питомцы и справочник типов питомцев. Чтение доступно любому авторизованному, создание и изменение — только <code>ADMIN</code>.</p>
                 <div class="meta">
                     <span>префикс /api/customer</span>
+                    <span>Bearer / роли</span>
                     <span>OpenAPI 3</span>
                 </div>
                 <div class="links">
@@ -310,9 +514,10 @@
                     <h3>Visits Service</h3>
                     <span class="badge">порт 8082</span>
                 </div>
-                <p>Создание и просмотр визитов питомцев в клинику, в том числе пакетная выборка по питомцам.</p>
+                <p>Создание и просмотр визитов питомцев в клинику, в том числе пакетная выборка по питомцам. Все эндпоинты требуют bearer-токен (любая роль).</p>
                 <div class="meta">
                     <span>префикс /api/visit</span>
+                    <span>Bearer</span>
                     <span>OpenAPI 3</span>
                 </div>
                 <div class="links">
@@ -328,9 +533,10 @@
                     <h3>Vets Service</h3>
                     <span class="badge">порт 8083</span>
                 </div>
-                <p>Справочник ветеринаров и их специализаций.</p>
+                <p>Вход (<code>/auth/login</code>), текущий пользователь (<code>/auth/me</code>), справочник ветеринаров и специализаций. Регистрация ветеринара с автогенерацией логина и 6-символьного пароля — только <code>ADMIN</code>.</p>
                 <div class="meta">
                     <span>префикс /api/vet</span>
+                    <span>Bearer / роли</span>
                     <span>OpenAPI 3</span>
                 </div>
                 <div class="links">
@@ -346,9 +552,10 @@
                     <h3>GenAI Service</h3>
                     <span class="badge">порт 8084</span>
                 </div>
-                <p>ИИ-помощник PetClinic: чат с доступом к инструментам работы с владельцами, питомцами и ветеринарами.</p>
+                <p>ИИ-помощник PetClinic: чат с доступом к инструментам работы с владельцами, питомцами и ветеринарами. Через API Gateway требует bearer-токен (любая роль); собственной проверки токена в сервисе нет.</p>
                 <div class="meta">
                     <span>префикс /api/genai</span>
+                    <span>Bearer (через шлюз)</span>
                     <span>OpenAPI 3</span>
                 </div>
                 <div class="links">
@@ -364,9 +571,10 @@
                     <h3>Appointments Service</h3>
                     <span class="badge">порт 8085</span>
                 </div>
-                <p>Записи к ветеринарам: временная бронь слота, подтверждение, отмена и расписание на дату.</p>
+                <p>Записи к ветеринарам: временная бронь слота, подтверждение, отмена и расписание на дату. Просмотр доступен любому авторизованному; <code>ADMIN</code> управляет любым расписанием, <code>VET</code> — только своим.</p>
                 <div class="meta">
                     <span>префикс /api/appointment</span>
+                    <span>Bearer / роли</span>
                     <span>OpenAPI 3</span>
                 </div>
                 <div class="links">
@@ -382,9 +590,10 @@
                     <h3>Notifications Service</h3>
                     <span class="badge">порт 8086</span>
                 </div>
-                <p>Лента уведомлений, счётчик непрочитанных и отметка уведомлений прочитанными.</p>
+                <p>Лента уведомлений, счётчик непрочитанных и отметка уведомлений прочитанными. <code>VET</code> работает только со своим скоупом, <code>ADMIN</code> — с общей лентой.</p>
                 <div class="meta">
                     <span>префикс /api/notification</span>
+                    <span>Bearer / скоуп</span>
                     <span>OpenAPI 3</span>
                 </div>
                 <div class="links">
@@ -400,10 +609,11 @@
                     <h3>Realtime Gateway Service</h3>
                     <span class="badge">порт 8087</span>
                 </div>
-                <p>WebSocket-канал обновлений расписания врачей, подключённый через шлюз по пути <code>/ws</code>.</p>
+                <p>WebSocket-канал обновлений расписания врачей, подключённый через шлюз по пути <code>/api/realtime/ws</code>. Handshake требует bearer-токен (через шлюз — <code>?token=&lt;token&gt;</code>).</p>
                 <div class="meta">
                     <span>префикс /api/realtime</span>
-                    <span>WebSocket</span>
+                    <span>WebSocket / Bearer</span>
+                    <span>OpenAPI 3</span>
                 </div>
                 <div class="links">
                     <a class="primary" href="http://localhost:8087/swagger-ui.html" data-port="8087" data-path="/swagger-ui.html">Swagger UI</a>
@@ -475,6 +685,11 @@
                 </div>
             </article>
         </div>
+
+        <p class="note">
+            gRPC — внутренний протокол взаимодействия сервисов: собственной проверки bearer-токена и ролей на gRPC-уровне нет,
+            а публичный доступ к данным идёт через REST API Gateway с авторизацией. Не публикуйте gRPC-порты и grpcui во внешнюю сеть.
+        </p>
 
         <p class="note">
             gRPC-серверы и grpcui запускаются профилем <code>grpc-ui</code>:

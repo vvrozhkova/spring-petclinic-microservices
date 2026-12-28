@@ -7,6 +7,8 @@ option java_multiple_files = true;
 option java_outer_classname = "VetsProto";
 
 // Справочник ветеринаров.
+// Внутренний gRPC-контракт для вызовов между сервисами (genai-service).
+// Собственная авторизация и роли на gRPC-уровне не проверяются; публичный REST через API Gateway требует bearer-токен.
 service VetsService {
   // Возвращает всех ветеринаров с их специализациями из кэшированного справочника.
   rpc ListVets (ListVetsRequest) returns (ListVetsResponse);

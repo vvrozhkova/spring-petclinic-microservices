@@ -7,6 +7,9 @@ option java_multiple_files = true;
 option java_outer_classname = "CustomersProto";
 
 // Реестр клиентов: владельцы, их питомцы и типы питомцев.
+// Внутренний gRPC-контракт для вызовов между сервисами (api-gateway, genai-service).
+// Собственная авторизация и роли на gRPC-уровне не проверяются; публичный REST через API Gateway требует bearer-токен,
+// а изменение владельцев и питомцев по REST разрешено только роли ADMIN.
 service CustomersService {
   // Возвращает владельца со всеми его питомцами.
   // owner_id должен быть >= 1, иначе возвращается INVALID_ARGUMENT.

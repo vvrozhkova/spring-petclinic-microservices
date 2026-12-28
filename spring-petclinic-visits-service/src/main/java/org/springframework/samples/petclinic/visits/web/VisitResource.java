@@ -57,7 +57,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @Timed("petclinic.visit")
-@Tag(name = "Визиты", description = "Создание и просмотр визитов питомцев в клинику")
+@Tag(name = "Визиты", description = "Создание и просмотр визитов питомцев в клинику. Все эндпоинты требуют bearer-токен (любая роль: ADMIN или VET)")
 class VisitResource {
 
     private static final Logger log = LoggerFactory.getLogger(VisitResource.class);
@@ -76,11 +76,12 @@ class VisitResource {
     @Operation(summary = "Создать визит",
         description = "Создаёт визит для указанного питомца и отправляет событие `VisitCreated` в топик Kafka `petclinic.visits`. "
             + "`petId` берётся из пути и переопределяет `petId` в теле запроса; `ownerId` принимается в пути, но не используется. "
-            + "Если `date` не указана, используется текущая дата.")
+            + "Если `date` не указана, используется текущая дата. Требует bearer-токен (любая роль: `ADMIN` или `VET`).")
     @ApiResponses({
         @ApiResponse(responseCode = "201", description = "Визит создан",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = Visit.class))),
-        @ApiResponse(responseCode = "400", description = "Тело запроса или petId содержит ошибки")
+        @ApiResponse(responseCode = "400", description = "Тело запроса или petId содержит ошибки"),
+        @ApiResponse(responseCode = "401", description = "Токен отсутствует, недействителен или просрочен")
     })
     public Visit create(
         @Valid @RequestBody Visit visit,
@@ -106,12 +107,13 @@ class VisitResource {
 
     @GetMapping("owners/{ownerId}/pets/{petId}/visits")
     @Operation(summary = "Список визитов питомца",
-        description = "Возвращает все визиты, записанные для питомца. `ownerId` принимается в пути, но не используется.")
+        description = "Возвращает все визиты, записанные для питомца. `ownerId` принимается в пути, но не используется. Требует bearer-токен (любая роль: `ADMIN` или `VET`).")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Список визитов возвращён",
             content = @Content(mediaType = "application/json",
                 array = @ArraySchema(schema = @Schema(implementation = Visit.class)))),
-        @ApiResponse(responseCode = "400", description = "Некорректный petId (должен быть не меньше 1)")
+        @ApiResponse(responseCode = "400", description = "Некорректный petId (должен быть не меньше 1)"),
+        @ApiResponse(responseCode = "401", description = "Токен отсутствует, недействителен или просрочен")
     })
     public List<Visit> read(
         @Parameter(description = "Идентификатор питомца", example = "1")
@@ -126,11 +128,12 @@ class VisitResource {
 
     @GetMapping("pets/visits")
     @Operation(summary = "Список визитов для нескольких питомцев",
-        description = "Возвращает обёртку со списком визитов для всех указанных идентификаторов питомцев. Передавайте `petId` несколько раз (`petId=1&petId=2`) или через запятую (`petId=1,2`).")
+        description = "Возвращает обёртку со списком визитов для всех указанных идентификаторов питомцев. Передавайте `petId` несколько раз (`petId=1&petId=2`) или через запятую (`petId=1,2`). Требует bearer-токен (любая роль: `ADMIN` или `VET`).")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Список визитов возвращён",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = Visits.class))),
-        @ApiResponse(responseCode = "400", description = "Параметр petId отсутствует или содержит ошибки")
+        @ApiResponse(responseCode = "400", description = "Параметр petId отсутствует или содержит ошибки"),
+        @ApiResponse(responseCode = "401", description = "Токен отсутствует, недействителен или просрочен")
     })
     public Visits read(
         @Parameter(description = "Идентификаторы питомцев, для которых запрашиваются визиты", example = "1,2")

@@ -21,6 +21,7 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -64,12 +65,15 @@ public class ApiGatewayController {
     }
 
     @GetMapping(value = "owners/{ownerId}")
+    @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "Получить данные владельца с питомцами и визитами",
         description = "Объединяет данные владельца и питомцев из `customers-service` с визитами из `visits-service` для всех питомцев владельца. "
-            + "Если `visits-service` недоступен, circuit breaker Resilience4j возвращает владельца с пустыми списками визитов для каждого питомца.")
+            + "Если `visits-service` недоступен, circuit breaker Resilience4j возвращает владельца с пустыми списками визитов для каждого питомца. "
+            + "Требует bearer-токен: шлюз проверяет токен для всех `/api/**` (кроме `POST /api/vet/auth/login`) и передаёт заголовок `Authorization` в нижележащие сервисы. Доступно любому аутентифицированному пользователю (`ADMIN` или `VET`).")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Данные владельца возвращены",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = OwnerDetails.class))),
+        @ApiResponse(responseCode = "401", description = "Токен отсутствует, недействителен или просрочен"),
         @ApiResponse(responseCode = "500", description = "Не удалось получить данные владельца из customers-service")
     })
     public Mono<OwnerDetails> getOwnerDetails(
