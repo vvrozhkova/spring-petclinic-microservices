@@ -18,10 +18,14 @@ import org.springframework.samples.petclinic.appointments.model.AppointmentStatu
 import org.springframework.samples.petclinic.appointments.outbox.OutboxService;
 import org.springframework.samples.petclinic.appointments.service.SlotHoldStore.HoldDetails;
 import org.springframework.samples.petclinic.appointments.web.BookAppointmentRequest;
+import org.springframework.samples.petclinic.auth.AuthPrincipal;
+import org.springframework.samples.petclinic.auth.PetclinicRole;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
@@ -71,7 +75,8 @@ class AppointmentServiceTest {
         given(slotHoldStore.findHold("hold-1")).willReturn(Optional.of(hold));
         given(slotHoldStore.isCurrentHold(hold)).willReturn(true);
 
-        Appointment booked = service.confirmHold(new BookAppointmentRequest("hold-1", "Checkup"));
+        Appointment booked = service.confirmHold(new BookAppointmentRequest("hold-1", "Checkup"),
+            AuthPrincipal.admin());
 
         assertEquals("Dr. Ann Lee", booked.getVetName());
         assertEquals("Bella", booked.getPetName());
@@ -93,7 +98,7 @@ class AppointmentServiceTest {
         Appointment appointment = appointment(7, "Dr. Ann Lee", "Bella", "George Franklin", "cat");
         given(appointmentRepository.findById(7)).willReturn(Optional.of(appointment));
 
-        service.cancel(7);
+        service.cancel(7, AuthPrincipal.admin());
 
         ArgumentCaptor<Map<String, Object>> dataCaptor = mapCaptor();
         verify(outboxService).enqueue(eq(EventTopics.APPOINTMENTS), eq("Appointment"), eq("7"),
@@ -109,7 +114,7 @@ class AppointmentServiceTest {
         Appointment appointment = appointment(7, null, null, null, null);
         given(appointmentRepository.findById(7)).willReturn(Optional.of(appointment));
 
-        service.cancel(7, "Dr. Ann Lee", "Bella", "George Franklin", "cat");
+        service.cancel(7, "Dr. Ann Lee", "Bella", "George Franklin", "cat", AuthPrincipal.admin());
 
         ArgumentCaptor<Map<String, Object>> dataCaptor = mapCaptor();
         verify(outboxService).enqueue(eq(EventTopics.APPOINTMENTS), eq("Appointment"), eq("7"),
@@ -118,6 +123,45 @@ class AppointmentServiceTest {
         assertEquals("Bella", dataCaptor.getValue().get("petName"));
         assertEquals("George Franklin", dataCaptor.getValue().get("ownerName"));
         assertEquals("cat", dataCaptor.getValue().get("petType"));
+    }
+
+    @Test
+    void shouldLetVetConfirmOwnHoldAndRejectOtherVetHold() {
+        HoldDetails ownHold = new HoldDetails("hold-1", 1, 2, 3, "Dr. Ann Lee", "Bella",
+            "George Franklin", "cat", "2026-12-20", "10:30", System.currentTimeMillis() + 60_000);
+        given(slotHoldStore.findHold("hold-1")).willReturn(Optional.of(ownHold));
+        given(slotHoldStore.isCurrentHold(ownHold)).willReturn(true);
+
+        Appointment booked = service.confirmHold(new BookAppointmentRequest("hold-1", "Checkup"),
+            vet(1));
+
+        assertEquals(1, booked.getVetId());
+
+        HoldDetails otherHold = new HoldDetails("hold-2", 1, 2, 3, "Dr. Ann Lee", "Bella",
+            "George Franklin", "cat", "2026-12-20", "11:00", System.currentTimeMillis() + 60_000);
+        given(slotHoldStore.findHold("hold-2")).willReturn(Optional.of(otherHold));
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+            () -> service.confirmHold(new BookAppointmentRequest("hold-2", "Checkup"), vet(2)));
+        assertEquals(403, ex.getStatusCode().value());
+    }
+
+    @Test
+    void shouldRejectVetCancellingAnotherVetsAppointment() {
+        Appointment appointment = appointment(7, "Dr. Ann Lee", "Bella", "George Franklin", "cat");
+        given(appointmentRepository.findById(7)).willReturn(Optional.of(appointment));
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+            () -> service.cancel(7, vet(2)));
+        assertEquals(403, ex.getStatusCode().value());
+
+        service.cancel(7, vet(1));
+        verify(outboxService).enqueue(eq(EventTopics.APPOINTMENTS), eq("Appointment"), eq("7"),
+            eq("AppointmentCancelled"), any());
+    }
+
+    private static AuthPrincipal vet(int vetId) {
+        return new AuthPrincipal("vet" + vetId, PetclinicRole.VET, vetId, "Vet", "" + vetId);
     }
 
     @SuppressWarnings("unchecked")

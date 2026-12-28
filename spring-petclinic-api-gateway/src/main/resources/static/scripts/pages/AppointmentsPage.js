@@ -2,6 +2,7 @@ import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
 
 import { jsonRequest, request, requireArray, requireObject } from '../api/client.js';
 import { createScheduleRealtimeClient } from '../api/realtime.js';
+import { authState } from '../state/auth.js';
 import { clearError, reportError } from '../state/errors.js';
 import { today } from '../utils/dates.js';
 import { useSubmission } from '../utils/useSubmission.js';
@@ -47,6 +48,9 @@ export const AppointmentsPage = {
         const bookingSubmission = useSubmission();
         const cancelSubmission = useSubmission();
         const connectionStatus = ref('connecting');
+        const isAdmin = computed(() => authState.user?.role === 'ADMIN');
+        const isVet = computed(() => authState.user?.role === 'VET');
+        const ownVetId = computed(() => authState.user?.vetId != null ? String(authState.user.vetId) : '');
 
         let initialController = null;
         let scheduleController = null;
@@ -86,8 +90,30 @@ export const AppointmentsPage = {
             }
             return 'Offline';
         });
+        const bookingVetId = computed(() => {
+            if (isVet.value) {
+                return ownVetId.value;
+            }
+            return String(selectedVetId.value || '');
+        });
+        const isOwnScheduleSelected = computed(() => {
+            if (isAdmin.value) {
+                return Boolean(selectedVetId.value);
+            }
+            return isVet.value && Boolean(ownVetId.value)
+                && String(selectedVetId.value) === ownVetId.value;
+        });
         const canBook = computed(() => Boolean(
-            selectedVetId.value && selectedDate.value && booking.ownerId && booking.petId && booking.time));
+            isOwnScheduleSelected.value && bookingVetId.value
+            && selectedDate.value && booking.ownerId && booking.petId && booking.time));
+
+        function canManageAppointment(appointment) {
+            if (isAdmin.value) {
+                return true;
+            }
+            return isVet.value && Boolean(ownVetId.value)
+                && String(appointment?.vetId) === ownVetId.value;
+        }
 
         function resolvedVetName(vetId) {
             const vet = vets.value.find((entry) => String(entry.id) === String(vetId));
@@ -162,9 +188,23 @@ export const AppointmentsPage = {
         }
 
         function setDefaultSelections() {
-            if (vets.value.length) {
-                selectedVetId.value = String(vets.value[0].id);
+            if (!vets.value.length) {
+                return;
             }
+            if (isVet.value && ownVetId.value
+                && vets.value.some((vet) => String(vet.id) === ownVetId.value)) {
+                selectedVetId.value = ownVetId.value;
+                return;
+            }
+            selectedVetId.value = String(vets.value[0].id);
+        }
+
+        function switchToOwnSchedule() {
+            if (!ownVetId.value) {
+                return;
+            }
+            selectedVetId.value = ownVetId.value;
+            onFilterChange();
         }
 
         async function loadSchedule({ quiet = false } = {}) {
@@ -278,16 +318,17 @@ export const AppointmentsPage = {
             successMessage.value = '';
 
             try {
+                const targetVetId = bookingVetId.value;
                 await bookingSubmission.run(async ({ signal }) => {
                     const hold = requireObject(
                         await request('/api/appointment/appointments/holds', {
                             ...jsonRequest('POST', {
-                                vetId: Number(selectedVetId.value),
+                                vetId: Number(targetVetId),
                                 ownerId: Number(booking.ownerId),
                                 petId: Number(booking.petId),
                                 date: selectedDate.value,
                                 time: booking.time,
-                                vetName: resolvedVetName(selectedVetId.value) || null,
+                                vetName: resolvedVetName(targetVetId) || null,
                                 petName: resolvedPetName(booking.petId) || null,
                                 ownerName: resolvedOwnerName(booking.ownerId) || null,
                                 petType: resolvedPetType(booking.petId) || null
@@ -423,7 +464,12 @@ export const AppointmentsPage = {
             formattedSelectedDate,
             connectionStatus,
             connectionStatusLabel,
+            isAdmin,
+            isVet,
+            isOwnScheduleSelected,
             canBook,
+            canManageAppointment,
+            switchToOwnSchedule,
             loading,
             failed,
             failure,
@@ -514,13 +560,16 @@ export const AppointmentsPage = {
                                             <td>{{ appointment.description || '—' }}</td>
                                             <td><span class="appointment-status">{{ appointment.status }}</span></td>
                                             <td class="appointment-actions text-end">
-                                                <template v-if="confirmingId === appointment.id">
-                                                    <button type="button" class="btn btn-sm btn-primary" :disabled="cancelling" @click="cancelAppointment(appointment)">
-                                                        {{ cancellingId === appointment.id ? 'Cancelling...' : 'Confirm' }}
-                                                    </button>
-                                                    <button type="button" class="btn btn-sm btn-outline-secondary ms-2" :disabled="cancelling" @click="dismissCancel">Keep</button>
+                                                <template v-if="canManageAppointment(appointment)">
+                                                    <template v-if="confirmingId === appointment.id">
+                                                        <button type="button" class="btn btn-sm btn-primary" :disabled="cancelling" @click="cancelAppointment(appointment)">
+                                                            {{ cancellingId === appointment.id ? 'Cancelling...' : 'Confirm' }}
+                                                        </button>
+                                                        <button type="button" class="btn btn-sm btn-outline-secondary ms-2" :disabled="cancelling" @click="dismissCancel">Keep</button>
+                                                    </template>
+                                                    <button v-else type="button" class="btn btn-sm btn-outline-danger" :disabled="cancelling" @click="requestCancel(appointment)">Cancel</button>
                                                 </template>
-                                                <button v-else type="button" class="btn btn-sm btn-outline-danger" :disabled="cancelling" @click="requestCancel(appointment)">Cancel</button>
+                                                <span v-else class="text-muted">—</span>
                                             </td>
                                         </tr>
                                     </tbody>
@@ -541,7 +590,11 @@ export const AppointmentsPage = {
                                     <span>{{ formattedSelectedDate }}</span>
                                 </div>
                             </div>
-                            <div v-if="!owners.length" class="alert alert-warning mb-0" role="alert">
+                            <div v-if="isVet && !isOwnScheduleSelected" class="alert alert-info" role="status">
+                                You are viewing another veterinarian's schedule. Booking and cancelling are available only in your own schedule.
+                                <button type="button" class="btn btn-sm btn-outline-primary ms-2" @click="switchToOwnSchedule">Go to my schedule</button>
+                            </div>
+                            <div v-else-if="!owners.length" class="alert alert-warning mb-0" role="alert">
                                 No owners are registered yet. <router-link to="/owners/new">Register an owner</router-link> first.
                             </div>
                             <form v-else @input="clearMessages" @change="clearMessages" @submit.prevent="bookAppointment">

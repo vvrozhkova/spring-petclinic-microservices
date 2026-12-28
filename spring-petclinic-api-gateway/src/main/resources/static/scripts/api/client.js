@@ -1,3 +1,5 @@
+import { authState, clearSession } from '../state/auth.js';
+
 const REQUEST_TIMEOUT_MS = 15000;
 
 function isJsonResponse(contentType) {
@@ -46,8 +48,25 @@ function toApiError(error, { timedOut, externalSignal }) {
     return new ApiError('Unable to reach the server.');
 }
 
+function handleUnauthorized() {
+    clearSession();
+    if (window.location.pathname === '/login') {
+        return;
+    }
+    const currentPath = `${window.location.pathname}${window.location.search}`;
+    const redirect = currentPath && currentPath !== '/'
+        ? `?redirect=${encodeURIComponent(currentPath)}`
+        : '';
+    window.location.assign(`/login${redirect}`);
+}
+
 export async function request(url, options = {}) {
-    const { signal: externalSignal, ...fetchOptions } = options;
+    const {
+        signal: externalSignal,
+        skipAuth = false,
+        skipAuthRedirect = false,
+        ...fetchOptions
+    } = options;
     const controller = new AbortController();
     let timedOut = false;
     const timeout = setTimeout(() => {
@@ -62,12 +81,18 @@ export async function request(url, options = {}) {
         externalSignal?.addEventListener('abort', abortRequest, { once: true });
     }
 
+    const headers = new Headers(fetchOptions.headers || {});
+    if (!skipAuth && authState.token) {
+        headers.set('Authorization', `Bearer ${authState.token}`);
+    }
+
     let response;
     let payload;
 
     try {
         response = await fetch(url, {
             ...fetchOptions,
+            headers,
             signal: controller.signal
         });
         payload = await readPayload(response);
@@ -79,6 +104,9 @@ export async function request(url, options = {}) {
     }
 
     if (!response.ok) {
+        if (response.status === 401 && !skipAuthRedirect) {
+            handleUnauthorized();
+        }
         throw new ApiError(`Request failed (${response.status}).`, {
             status: response.status,
             payload: payload && typeof payload === 'object' ? payload : null

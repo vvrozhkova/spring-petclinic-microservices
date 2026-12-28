@@ -14,11 +14,16 @@ import org.springframework.samples.petclinic.appointments.model.AppointmentStatu
 import org.springframework.samples.petclinic.appointments.service.AppointmentService;
 import org.springframework.samples.petclinic.appointments.service.HoldExpiredException;
 import org.springframework.samples.petclinic.appointments.service.SlotUnavailableException;
+import org.springframework.samples.petclinic.auth.AuthDefaults;
+import org.springframework.samples.petclinic.auth.AuthPrincipal;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.willThrow;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -39,15 +44,15 @@ class AppointmentResourceTest {
 
     @Test
     void shouldCreateHold() throws Exception {
-        given(appointmentService.createHold(any(HoldRequest.class))).willReturn(
+        given(appointmentService.createHold(any(HoldRequest.class), any(AuthPrincipal.class))).willReturn(
             new HoldResponse("hold-1", 1, 2, 3, LocalDate.of(2026, 12, 20), "10:30",
                 Instant.parse("2026-12-15T10:00:00Z")));
 
-        mvc.perform(post("/appointments/holds")
+        mvc.perform(withAdmin(post("/appointments/holds")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"vetId\":1,\"ownerId\":2,\"petId\":3,\"date\":\"2026-12-20\",\"time\":\"10:30\","
                     + "\"vetName\":\"Dr. Ann Lee\",\"petName\":\"Bella\","
-                    + "\"ownerName\":\"Jane Doe\",\"petType\":\"cat\"}"))
+                    + "\"ownerName\":\"Jane Doe\",\"petType\":\"cat\"}")))
             .andExpect(status().isCreated())
             .andExpect(jsonPath("$.holdId").value("hold-1"))
             .andExpect(jsonPath("$.date").value("2026-12-20"));
@@ -63,23 +68,24 @@ class AppointmentResourceTest {
 
     @Test
     void shouldReturnConflictWhenSlotIsUnavailable() throws Exception {
-        given(appointmentService.createHold(any(HoldRequest.class)))
+        given(appointmentService.createHold(any(HoldRequest.class), any(AuthPrincipal.class)))
             .willThrow(new SlotUnavailableException("busy"));
 
-        mvc.perform(post("/appointments/holds")
+        mvc.perform(withAdmin(post("/appointments/holds")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"vetId\":1,\"ownerId\":2,\"petId\":3,\"date\":\"2026-12-20\",\"time\":\"10:30\"}"))
+                .content("{\"vetId\":1,\"ownerId\":2,\"petId\":3,\"date\":\"2026-12-20\",\"time\":\"10:30\"}")))
             .andExpect(status().isConflict());
     }
 
     @Test
     void shouldConfirmHold() throws Exception {
         Appointment appointment = appointment(7);
-        given(appointmentService.confirmHold(any(BookAppointmentRequest.class))).willReturn(appointment);
+        given(appointmentService.confirmHold(any(BookAppointmentRequest.class), any(AuthPrincipal.class)))
+            .willReturn(appointment);
 
-        mvc.perform(post("/appointments")
+        mvc.perform(withAdmin(post("/appointments")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"holdId\":\"hold-1\",\"description\":\"Checkup\"}"))
+                .content("{\"holdId\":\"hold-1\",\"description\":\"Checkup\"}")))
             .andExpect(status().isCreated())
             .andExpect(jsonPath("$.id").value(7))
             .andExpect(jsonPath("$.status").value("BOOKED"));
@@ -87,12 +93,12 @@ class AppointmentResourceTest {
 
     @Test
     void shouldReturnGoneForExpiredHold() throws Exception {
-        given(appointmentService.confirmHold(any(BookAppointmentRequest.class)))
+        given(appointmentService.confirmHold(any(BookAppointmentRequest.class), any(AuthPrincipal.class)))
             .willThrow(new HoldExpiredException("expired"));
 
-        mvc.perform(post("/appointments")
+        mvc.perform(withAdmin(post("/appointments")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"holdId\":\"hold-1\"}"))
+                .content("{\"holdId\":\"hold-1\"}")))
             .andExpect(status().isGone());
     }
 
@@ -120,17 +126,29 @@ class AppointmentResourceTest {
 
     @Test
     void shouldCancelAppointment() throws Exception {
-        mvc.perform(delete("/appointments/7"))
+        mvc.perform(withAdmin(delete("/appointments/7")))
             .andExpect(status().isNoContent());
     }
 
     @Test
     void shouldPropagateNotFoundOnCancel() throws Exception {
         willThrow(new org.springframework.samples.petclinic.appointments.service.AppointmentNotFoundException("missing"))
-            .given(appointmentService).cancel(999, null, null, null, null);
+            .given(appointmentService).cancel(eq(999), isNull(), isNull(), isNull(), isNull(), any(AuthPrincipal.class));
 
-        mvc.perform(delete("/appointments/999"))
+        mvc.perform(withAdmin(delete("/appointments/999")))
             .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void shouldRequireAuthenticationForMutations() throws Exception {
+        mvc.perform(post("/appointments/holds")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"vetId\":1,\"ownerId\":2,\"petId\":3,\"date\":\"2026-12-20\",\"time\":\"10:30\"}"))
+            .andExpect(status().isUnauthorized());
+    }
+
+    private static MockHttpServletRequestBuilder withAdmin(MockHttpServletRequestBuilder builder) {
+        return builder.requestAttr(AuthDefaults.PRINCIPAL_ATTRIBUTE, AuthPrincipal.admin());
     }
 
     private static Appointment appointment(int id) {
