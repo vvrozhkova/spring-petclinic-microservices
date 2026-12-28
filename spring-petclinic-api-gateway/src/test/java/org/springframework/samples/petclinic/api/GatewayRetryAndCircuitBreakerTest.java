@@ -9,8 +9,11 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.samples.petclinic.auth.AuthPrincipal;
+import org.springframework.samples.petclinic.auth.TokenService;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -36,6 +39,13 @@ class GatewayRetryAndCircuitBreakerTest {
 
     @Autowired
     private WebTestClient webTestClient;
+
+    @Autowired
+    private TokenService tokenService;
+
+    private String bearerToken() {
+        return "Bearer " + tokenService.issue(AuthPrincipal.admin());
+    }
 
     @BeforeAll
     static void startServer() throws IOException {
@@ -92,6 +102,7 @@ class GatewayRetryAndCircuitBreakerTest {
 
         webTestClient.post()
             .uri("/api/customer/owners")
+            .headers(headers -> headers.set(HttpHeaders.AUTHORIZATION, bearerToken()))
             .contentType(MediaType.APPLICATION_JSON)
             .bodyValue("{\"firstName\":\"Jane\"}")
             .exchange()
@@ -119,6 +130,7 @@ class GatewayRetryAndCircuitBreakerTest {
 
         webTestClient.post()
             .uri("/api/customer/owners")
+            .headers(headers -> headers.set(HttpHeaders.AUTHORIZATION, bearerToken()))
             .contentType(MediaType.APPLICATION_JSON)
             .bodyValue("{\"firstName\":\"Jane\"}")
             .exchange()
@@ -136,6 +148,7 @@ class GatewayRetryAndCircuitBreakerTest {
 
         webTestClient.get()
             .uri("/api/customer/owners")
+            .headers(headers -> headers.set(HttpHeaders.AUTHORIZATION, bearerToken()))
             .exchange()
             .expectStatus().isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
 
@@ -150,6 +163,7 @@ class GatewayRetryAndCircuitBreakerTest {
     void forwardsToFallbackWhenDownstreamIsUnreachable() {
         webTestClient.get()
             .uri("/api/vet/vets")
+            .headers(headers -> headers.set(HttpHeaders.AUTHORIZATION, bearerToken()))
             .exchange()
             .expectStatus().isEqualTo(HttpStatus.SERVICE_UNAVAILABLE)
             .expectBody(String.class)

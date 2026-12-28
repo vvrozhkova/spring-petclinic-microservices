@@ -122,6 +122,9 @@ spring:
           default:
             deadline: 10s
 petclinic:
+  auth:
+    jwt-secret: ${PETCLINIC_JWT_SECRET:petclinic-change-me-jwt-secret-please-set-PETCLINIC_JWT_SECRET-2026}
+    token-ttl-minutes: ${PETCLINIC_TOKEN_TTL_MINUTES:480}
   grpc:
     enabled: ${PETCLINIC_GRPC_ENABLED:false}
 ---
