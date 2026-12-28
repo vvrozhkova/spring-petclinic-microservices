@@ -7,6 +7,8 @@ import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.samples.petclinic.auth.AuthDefaults;
+import org.springframework.samples.petclinic.auth.AuthPrincipal;
 import org.springframework.samples.petclinic.realtime.config.RealtimeProperties;
 import org.springframework.samples.petclinic.realtime.service.RealtimeMetrics;
 import org.springframework.samples.petclinic.realtime.service.ScheduleSubscription;
@@ -44,11 +46,29 @@ public class ScheduleWebSocketHandler extends TextWebSocketHandler {
 
     @Override
     public void afterConnectionEstablished(WebSocketSession session) {
+        if (principal(session) == null) {
+            closeUnauthorized(session);
+            return;
+        }
         WebSocketSession concurrentSession = new ConcurrentWebSocketSessionDecorator(
             session, SEND_TIME_LIMIT_MS, BUFFER_SIZE_LIMIT_BYTES);
         registry.register(concurrentSession);
         LOG.info("[websocket] Client connected: sessionId={}, remoteAddress={}",
             session.getId(), session.getRemoteAddress());
+    }
+
+    private static AuthPrincipal principal(WebSocketSession session) {
+        Object value = session.getAttributes().get(AuthDefaults.PRINCIPAL_ATTRIBUTE);
+        return value instanceof AuthPrincipal principal ? principal : null;
+    }
+
+    private void closeUnauthorized(WebSocketSession session) {
+        LOG.warn("[websocket] Rejecting unauthenticated session: sessionId={}", session.getId());
+        try {
+            session.close(CloseStatus.POLICY_VIOLATION.withReason("Authentication required"));
+        } catch (IOException | RuntimeException ex) {
+            LOG.debug("[websocket] Failed to close unauthenticated session {}: {}", session.getId(), ex.toString());
+        }
     }
 
     @Override
@@ -59,6 +79,10 @@ public class ScheduleWebSocketHandler extends TextWebSocketHandler {
         WebSocketSession target = registry.session(session.getId());
         if (target == null) {
             target = session;
+        }
+        if (principal(session) == null) {
+            send(target, new ServerMessages.ErrorMessage("unauthorized", "Authentication is required."));
+            return;
         }
         ClientCommand command;
         try {

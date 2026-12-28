@@ -10,6 +10,8 @@ import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.samples.petclinic.auth.AuthDefaults;
+import org.springframework.samples.petclinic.auth.AuthPrincipal;
 import org.springframework.samples.petclinic.realtime.config.RealtimeProperties;
 import org.springframework.samples.petclinic.realtime.service.RealtimeMetrics;
 import org.springframework.samples.petclinic.realtime.service.ScheduleSubscription;
@@ -201,7 +203,9 @@ class ScheduleWebSocketHandlerTest {
         WebSocketSession session = mock(WebSocketSession.class);
         given(session.getId()).willReturn(id);
         given(session.getUri()).willReturn(URI.create("ws://localhost/ws"));
-        given(session.getAttributes()).willReturn(new HashMap<>());
+        java.util.Map<String, Object> attributes = new HashMap<>();
+        attributes.put(AuthDefaults.PRINCIPAL_ATTRIBUTE, AuthPrincipal.admin());
+        given(session.getAttributes()).willReturn(attributes);
         given(session.isOpen()).willReturn(true);
         return session;
     }

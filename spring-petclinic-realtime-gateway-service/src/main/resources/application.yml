@@ -33,6 +33,9 @@ spring:
       ack-mode: record
       auto-startup: ${KAFKA_LISTENER_AUTO_STARTUP:true}
 petclinic:
+  auth:
+    jwt-secret: ${PETCLINIC_JWT_SECRET:petclinic-change-me-jwt-secret-please-set-PETCLINIC_JWT_SECRET-2026}
+    token-ttl-minutes: ${PETCLINIC_TOKEN_TTL_MINUTES:480}
   realtime:
     allowed-origin-patterns: ${REALTIME_ALLOWED_ORIGIN_PATTERNS:*}
     max-subscriptions-per-session: ${REALTIME_MAX_SUBSCRIPTIONS_PER_SESSION:10}
