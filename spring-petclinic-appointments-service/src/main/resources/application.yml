@@ -43,6 +43,11 @@ petclinic:
   appointments:
     hold-ttl-seconds: ${APPOINTMENT_HOLD_TTL_SECONDS:300}
     schedule-cache-ttl-seconds: ${APPOINTMENT_SCHEDULE_CACHE_TTL_SECONDS:60}
+springdoc:
+  swagger-ui:
+    persist-authorization: true
+scalar:
+  persist-auth: true
 ---
 spring:
   config:

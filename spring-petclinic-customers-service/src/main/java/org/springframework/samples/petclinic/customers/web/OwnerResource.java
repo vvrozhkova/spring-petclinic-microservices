@@ -48,11 +48,13 @@ class OwnerResource {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Создать владельца",
-        description = "Создаёт нового владельца и отправляет событие `OwnerCreated` в топик Kafka `petclinic.owners`.")
+        description = "Создаёт нового владельца и отправляет событие `OwnerCreated` в топик Kafka `petclinic.owners`. Доступно только роли `ADMIN`; ветеринар получает 403.")
     @ApiResponses({
         @ApiResponse(responseCode = "201", description = "Владелец создан",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = Owner.class))),
-        @ApiResponse(responseCode = "400", description = "Тело запроса отсутствует или содержит ошибки")
+        @ApiResponse(responseCode = "400", description = "Тело запроса отсутствует или содержит ошибки"),
+        @ApiResponse(responseCode = "401", description = "Токен отсутствует, недействителен или просрочен"),
+        @ApiResponse(responseCode = "403", description = "Недостаточно прав: требуется роль ADMIN")
     })
     public Owner createOwner(@Valid @RequestBody OwnerRequest ownerRequest) {
         log.info("[request from api-gateway to customers-service] POST /owners: creating owner {}", ownerRequest);
@@ -66,11 +68,12 @@ class OwnerResource {
      */
     @GetMapping(value = "/{ownerId}")
     @Operation(summary = "Получить владельца по ID",
-        description = "Возвращает владельца с его питомцами и их типами. Если владельца с указанным id нет, отвечает 200 OK с пустым телом.")
+        description = "Возвращает владельца с его питомцами и их типами. Если владельца с указанным id нет, отвечает 200 OK с пустым телом. Доступно любому аутентифицированному пользователю (`ADMIN` или `VET`).")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Владелец найден или пустое тело, если владелец не существует",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = Owner.class))),
-        @ApiResponse(responseCode = "400", description = "Некорректный ownerId (должен быть не меньше 1)")
+        @ApiResponse(responseCode = "400", description = "Некорректный ownerId (должен быть не меньше 1)"),
+        @ApiResponse(responseCode = "401", description = "Токен отсутствует, недействителен или просрочен")
     })
     public Optional<Owner> findOwner(
         @Parameter(description = "Идентификатор владельца", example = "1")
@@ -90,11 +93,12 @@ class OwnerResource {
      */
     @GetMapping
     @Operation(summary = "Список всех владельцев",
-        description = "Возвращает всех владельцев с их питомцами, отсортированными по имени.")
+        description = "Возвращает всех владельцев с их питомцами, отсортированными по имени. Доступно любому аутентифицированному пользователю (`ADMIN` или `VET`).")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Список владельцев возвращён",
             content = @Content(mediaType = "application/json",
-                array = @ArraySchema(schema = @Schema(implementation = Owner.class))))
+                array = @ArraySchema(schema = @Schema(implementation = Owner.class)))),
+        @ApiResponse(responseCode = "401", description = "Токен отсутствует, недействителен или просрочен")
     })
     public List<Owner> findAll() {
         log.info("[request from api-gateway to customers-service] GET /owners: listing owners");
@@ -109,10 +113,12 @@ class OwnerResource {
     @PutMapping(value = "/{ownerId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Обновить данные владельца",
-        description = "Заменяет контактные данные владельца. Возвращает 404, если владелец не существует.")
+        description = "Заменяет контактные данные владельца. Возвращает 404, если владелец не существует. Доступно только роли `ADMIN`; ветеринар получает 403.")
     @ApiResponses({
         @ApiResponse(responseCode = "204", description = "Владелец обновлён"),
         @ApiResponse(responseCode = "400", description = "Тело запроса отсутствует или содержит ошибки"),
+        @ApiResponse(responseCode = "401", description = "Токен отсутствует, недействителен или просрочен"),
+        @ApiResponse(responseCode = "403", description = "Недостаточно прав: требуется роль ADMIN"),
         @ApiResponse(responseCode = "404", description = "Владелец не найден")
     })
     public void updateOwner(

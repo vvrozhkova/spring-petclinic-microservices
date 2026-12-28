@@ -42,6 +42,11 @@ petclinic:
     rate-limit-per-minute: ${NOTIFICATIONS_RATE_LIMIT_PER_MINUTE:60}
     reminder-lead-minutes: ${NOTIFICATIONS_REMINDER_LEAD_MINUTES:30}
     reminder-poll-interval-ms: ${NOTIFICATIONS_REMINDER_POLL_INTERVAL_MS:5000}
+springdoc:
+  swagger-ui:
+    persist-authorization: true
+scalar:
+  persist-auth: true
 ---
 spring:
   config:

@@ -206,12 +206,12 @@ You can then access petclinic here: http://localhost:8080/
 ## Microservices Overview
 
 This project consists of several microservices:
-- **Customers Service**: Manages customer data.
-- **Vets Service**: Handles information about veterinarians.
-- **Visits Service**: Manages pet visit records.
+- **Customers Service**: Manages customer data (read for any authenticated role, changes for `ADMIN`).
+- **Vets Service**: Handles administrator/vet login, the veterinarian directory and veterinarian registration by `ADMIN`.
+- **Visits Service**: Manages pet visit records (requires an authenticated user).
 - **Appointments Service**: Books appointments with distributed Redis slot holds and publishes appointment events.
 - **Notifications Service**: Consumes Kafka business events, stores notifications and schedules reminders in Redis.
-- **Realtime Gateway Service**: Consumes Kafka appointment events, fans them out through Redis Pub/Sub and pushes veterinarian schedule changes to the browser over WebSocket.
+- **Realtime Gateway Service**: Consumes Kafka appointment events, fans them out through Redis Pub/Sub and pushes veterinarian schedule changes to the browser over an authenticated WebSocket.
 - **GenAI Service**: Provides a chatbot interface to the application.
 - **API Gateway**: Routes client requests to the appropriate services.
 - **Config Server**: Centralized configuration management for all services.
@@ -251,8 +251,44 @@ When services are started locally without Docker they use a random port (see the
 Notes:
 - Public traffic goes through the API Gateway, which strips the `/api/<service>` prefix before forwarding: `/api/customer/**` → customers-service, `/api/vet/**` → vets-service, `/api/visit/**` → visits-service, `/api/appointment/**` → appointments-service, `/api/notification/**` → notifications-service, `/api/genai/**` → genai-service and `/api/realtime/**` → realtime-gateway-service. The service-level OpenAPI documents describe paths as they are served by each service (without the gateway prefix).
 - The API Gateway document describes gateway-specific endpoints (`/api/gateway/owners/{ownerId}`, `/fallback`) and the routing/fallback rules; each backend service's document contains the full endpoint schemas.
-- Realtime Gateway Service has no REST endpoints: its OpenAPI document describes the WebSocket protocol at `/ws` (proxied as `/api/realtime/ws`), including client commands, subscription limits, push messages and error codes.
+- Every OpenAPI document declares the `bearerAuth` HTTP bearer security scheme (except the public `POST /auth/login` in vets-service, which has no security requirement). In Swagger UI and Scalar click **Authorize** and paste the token into `bearerAuth`; authorization is persisted (`springdoc.swagger-ui.persist-authorization` and `scalar.persist-auth`).
+- Realtime Gateway Service has no REST endpoints: its OpenAPI document describes the WebSocket protocol at `/ws` (proxied as `/api/realtime/ws`), including authentication, client commands, subscription limits, push messages and error codes.
 - Config Server, Discovery Server and Admin Server are infrastructure services without business APIs and do not serve Swagger/Scalar.
+
+### Authentication and roles
+
+PetClinic supports two roles, `ADMIN` and `VET`, with stateless HMAC-SHA256 bearer tokens shared by all services. Demo accounts (also shown on the login page):
+
+| Username | Password | Role | `vetId` |
+|---|---|---|---|
+| `admin` | `admin123` | `ADMIN` | `null` |
+| `jamescarter` | `vet123` | `VET` | `1` |
+
+Log in through the API Gateway (`POST /api/vet/auth/login`, the only public `/api/**` route; directly in vets-service it is `POST /auth/login`). Username matching is case-insensitive and trims surrounding whitespace:
+
+```bash
+curl -s -X POST http://localhost:8080/api/vet/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"admin","password":"admin123"}'
+```
+
+The response contains `token`, `username`, `role`, `vetId` (only for `VET`), `firstName` and `lastName`. Pass the token in the `Authorization: Bearer <token>` header. Tokens are valid for `PETCLINIC_TOKEN_TTL_MINUTES` minutes (480 by default) and are signed with `PETCLINIC_JWT_SECRET`, which must be the same in every service. `GET /api/vet/auth/me` returns the current user decoded from the token.
+
+Public paths without a token are `POST /api/vet/auth/login` and the operational/documentation paths (`/actuator/**`, `/v3/api-docs/**`, `/swagger-ui/**`, `/scalar/**`, `/docs`, `/error`), plus the gateway's static frontend and the internal `/fallback`. The gateway checks the token for all other `/api/**` requests and forwards the `Authorization` header downstream. A missing, invalid or expired token returns `401 Unauthorized` with `{"error":"unauthorized","message":"Authentication required."}`; insufficient permissions return `403 Forbidden`.
+
+Role and ownership rules:
+
+| Service (gateway prefix) | Read (`GET`/`HEAD`) | Write (`POST`/`PUT`/`DELETE`) |
+|---|---|---|
+| Vets Service (`/api/vet`) | Any authenticated user: `/auth/me`, `/vets`, `/specialties` | `POST /vets` — `ADMIN` only: register a veterinarian |
+| Customers Service (`/api/customer`) | Any authenticated user | `ADMIN` only; `VET` gets `403` |
+| Visits Service (`/api/visit`) | Any authenticated user | Any authenticated user (no per-vet restriction) |
+| Appointments Service (`/api/appointment`) | Any authenticated user: schedule and appointment | `ADMIN` — any schedule; `VET` — only their own schedule and appointments (`vetId` from the token), otherwise `403` |
+| Notifications Service (`/api/notification`) | `/unread-count` | `VET` sees and marks as read only notifications of their own scope; `ADMIN` uses the shared feed. The scope is derived from the token and cannot be changed with request parameters |
+| GenAI Service (`/api/genai`) | — | Any authenticated user through the API Gateway; the service has no auth filter of its own, so call it only through the gateway |
+| Realtime Gateway (`/api/realtime`) | — | WebSocket `/api/realtime/ws` requires a token: in browsers pass `?token=<token>` (the gateway converts it into `Authorization`), direct connections may also use `Authorization: Bearer <token>`. Any authenticated user may subscribe to any veterinarian's schedule. Without a valid token the gateway returns `401` and the service rejects the handshake with `401` or closes non-authenticated sessions with `1008 POLICY_VIOLATION` |
+
+Administrators can register a new veterinarian with `POST /vets` in vets-service (`POST /api/vet/vets` through the API Gateway), passing `firstName`, `lastName` and optional `specialtyIds` (unknown ids are ignored). The service generates a unique username from the transliterated first and last name (up to 60 characters, numeric suffix on collisions) and a random 6-character `[A-Za-z0-9]` password. Both are returned once in the response; the database stores only a PBKDF2 hash of the password.
 
 ### gRPC Web UI (grpcui)
 
@@ -274,6 +310,7 @@ Notes:
 - The grpcui containers mount the `.proto` sources, so the UI includes comments from the contracts. Server reflection is also enabled, so tools such as `grpcurl` or grpcui without `-proto` can discover the same services.
 - Without the `grpc-ui` profile the grpcui containers are not started; without `PETCLINIC_GRPC_ENABLED=true` they cannot connect to the gRPC servers.
 - gRPC is used only for internal service-to-service calls; public REST APIs, Swagger UI and Scalar remain unchanged.
+- gRPC endpoints have no authentication or role checks of their own: roles and bearer tokens are enforced on the REST/API Gateway boundary. Keep gRPC ports and grpcui on a trusted network and do not expose them publicly.
 
 ## Integrating the Spring AI Chatbot
 
