@@ -40,6 +40,7 @@ export function useRequest(load) {
     return {
         loading,
         failed,
-        failure
+        failure,
+        reload: run
     };
 }
