@@ -1,7 +1,8 @@
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useRoute } from 'vue-router';
 
 import { request, requireObject } from '../api/client.js';
+import { authState } from '../state/auth.js';
 import { formatDate } from '../utils/dates.js';
 import { useRequest } from '../utils/useRequest.js';
 
@@ -9,12 +10,14 @@ export const OwnerDetailsPage = {
     setup() {
         const route = useRoute();
         const owner = ref(null);
+        const admin = computed(() => authState.user?.role === 'ADMIN');
         const state = useRequest(async ({ signal }) => {
             owner.value = requireObject(await request(`/api/gateway/owners/${route.params.ownerId}`, { signal }), 'Owner not found.');
         });
 
         return {
             owner,
+            admin,
             formatDate,
             loading: state.loading,
             failed: state.failed,
@@ -36,7 +39,7 @@ export const OwnerDetailsPage = {
                         <tr><th>Address</th><td>{{ owner.address }}</td></tr>
                         <tr><th>City</th><td>{{ owner.city }}</td></tr>
                         <tr><th>Telephone</th><td>{{ owner.telephone }}</td></tr>
-                        <tr>
+                        <tr v-if="admin">
                             <td>
                                 <router-link class="btn btn-primary" :to="'/owners/' + owner.id + '/edit'">
                                     Edit Owner
@@ -58,16 +61,17 @@ export const OwnerDetailsPage = {
                                 <dl class="row mb-0">
                                     <dt class="col-md-4">Name</dt>
                                     <dd class="col-md-8">
-                                        <router-link :to="'/owners/' + owner.id + '/pets/' + pet.id">
+                                        <router-link v-if="admin" :to="'/owners/' + owner.id + '/pets/' + pet.id">
                                             {{ pet.name }}
                                         </router-link>
+                                        <span v-else>{{ pet.name }}</span>
                                     </dd>
                                     <dt class="col-md-4">Birth Date</dt>
                                     <dd class="col-md-8">{{ formatDate(pet.birthDate) }}</dd>
                                     <dt class="col-md-4">Type</dt>
                                     <dd class="col-md-8">{{ pet.type.name }}</dd>
                                 </dl>
-                                <router-link class="btn btn-primary" :to="'/owners/' + owner.id + '/pets/' + pet.id">
+                                <router-link v-if="admin" class="btn btn-primary" :to="'/owners/' + owner.id + '/pets/' + pet.id">
                                     Edit Pet
                                 </router-link>
                             </td>
